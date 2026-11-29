@@ -17351,6 +17351,10 @@ html body #cloud-auth-modal-backdrop .aero-auth-footer{position:static!important
 #aero-gdslib .mc:focus-visible{outline:2px solid #1f4a21;outline-offset:2px}
 #aero-gdslib .sd{position:sticky;top:10px}
 @media(max-width:900px){#aero-gdslib .dsh.two{grid-template-columns:1fr}#aero-gdslib .sd{position:static}}
+#aero-gdslib .cr2{display:flex;align-items:center;gap:2px}#aero-gdslib .cr2 .cat{flex:1;min-width:0}
+#aero-gdslib .ce{all:unset;cursor:pointer;opacity:.4;padding:4px 6px;font-size:13px;border-radius:6px;color:#1f4a21;line-height:1}
+#aero-gdslib .cr2:hover .ce,#aero-gdslib .ce:focus-visible{opacity:1}#aero-gdslib .ce:hover{background:#e8eedd}
+#aero-gdslib .ce:focus-visible{outline:2px solid #1f4a21}
 #gl-lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100003;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}#gl-lb img{max-width:100%;max-height:100%}
 @media(max-width:760px){#aero-gdslib .gb{flex-direction:column}#aero-gdslib .cats{width:auto}#aero-gdslib .ca{width:100%;flex-direction:row}#aero-gdslib .g2{grid-template-columns:1fr}}
 </style>
@@ -17359,13 +17363,14 @@ html body #cloud-auth-modal-backdrop .aero-auth-footer{position:static!important
 var root=document.getElementById('ptc-root'),nav=document.getElementById('ptc-nav'),anchor=document.getElementById('aero-ac')||document.getElementById('aero-settings');
 if(!root||!nav||!anchor||document.getElementById('aero-gdslib'))return;
 var GDS=['Sabre','Amadeus','Galileo'],CATS=['Availability & Schedule','PNR Creation & Management','Fare Display & Pricing','Ticketing & E-ticket','Reissue & Exchange','Refund & Void','Ancillary Services & SSR','Queue & Remarks','PNR History','Passenger Profiles','Error Messages & Troubleshooting','Advanced Commands'],DIFF=['Basic','Standard','Advanced'];
+var CT=0;
 var K='aeroops.glItems',MAX=950000,PS=6,I=[],DEL=[],g=GDS[0],cat='',q='',df='',vs='',so='new',pg=1,sel=null,ed=null,PD=[],db=null,uid=null,un=null,synced=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f4a21;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;z-index:100004';document.body.appendChild(d);setTimeout(function(){d.remove()},3500)}
 function fix(a){return(Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'}).map(function(x,i){if(!x.id){var k=[x.g,x.cat,x.title,x.syntax].join('|'),h=5381;for(var j=0;j<k.length;j++)h=((h<<5)+h+k.charCodeAt(j))|0;x.id='glx'+(h>>>0).toString(36)}x.cmds=(Array.isArray(x.cmds)?x.cmds:[]).filter(function(r){return r&&typeof r==='object'}).map(function(r){return{c:r.c==null?'':String(r.c),p:r.p==null?'':String(r.p)}});x.rel=(Array.isArray(x.rel)?x.rel:[]).filter(function(r){return typeof r==='string'});x.imgs=(Array.isArray(x.imgs)?x.imgs:[]).filter(function(m){return m&&typeof m==='object'&&typeof m.d==='string'&&m.d}).map(function(m){m.cap=m.cap==null?'':String(m.cap);return m});['g','cat','title','syntax','desc','expl','ex','notes','diff'].forEach(function(f){if(x[f]==null)x[f]='';else if(typeof x[f]!=='string')x[f]=String(x[f])});return x})}
-function load(){try{var p=JSON.parse(localStorage.getItem(K)||'{}');I=fix(p.items);DEL=p.del||[]}catch(e){I=[];DEL=[]}}
-function payload(){return JSON.stringify({items:I,del:DEL.slice(-300)})}
+function load(){try{var p=JSON.parse(localStorage.getItem(K)||'{}');I=fix(p.items);DEL=p.del||[];if(Array.isArray(p.cats)&&p.cats.length){CATS=p.cats.filter(function(c){return typeof c==='string'&&c});CT=p.catsTs||0}}catch(e){I=[];DEL=[]}}
+function payload(){return JSON.stringify({items:I,del:DEL.slice(-300),cats:CATS,catsTs:CT})}
 function persist(){var s=payload();try{localStorage.setItem(K,s)}catch(e){toast('This device is out of storage space.')}
  if(db&&uid){if(s.length>MAX){toast('Saved on this device only: the library is over the ~1 MB cloud limit. Remove some images.');return}
   db.collection('kh_settings').doc(uid).set({ownerUid:uid,glItems:s,updatedAt:new Date().toISOString()},{merge:true}).catch(function(e){toast(e&&e.code==='permission-denied'?'Cloud save blocked by Firebase rules. Saved on this device.':'Cloud save failed. Saved on this device.')})}}
@@ -17375,7 +17380,7 @@ function tick(){var u=null;try{u=window.firebase&&firebase.apps&&firebase.apps.l
  if(!u){if(uid){if(un)un();un=null;uid=null;db=null;synced=false}return}
  if(uid===u.uid)return;uid=u.uid;db=firebase.firestore();synced=false;
  un=db.collection('kh_settings').doc(uid).onSnapshot(function(d){var S=d.exists?d.data():{},first=!synced;synced=true;var r=null;try{r=S.glItems?JSON.parse(S.glItems):null}catch(e){}
-  if(r){var m=merge(r),a=JSON.stringify(m.items.map(function(x){return x.id+x.ts}).sort()),b=JSON.stringify(I.map(function(x){return x.id+x.ts}).sort());I=m.items;DEL=m.del;if(a!==b){try{localStorage.setItem(K,payload())}catch(e){}draw()}if(first&&(m.items.length!==(r.items||[]).length||(r.del||[]).length!==m.del.length))persist()}
+  if(r){var cc=false;if(Array.isArray(r.cats)&&r.cats.length&&(r.catsTs||0)>CT){CATS=r.cats.filter(function(c){return typeof c==='string'&&c});CT=r.catsTs||0;cc=true}var m=merge(r),a=JSON.stringify(m.items.map(function(x){return x.id+x.ts}).sort()),b=JSON.stringify(I.map(function(x){return x.id+x.ts}).sort());I=m.items;DEL=m.del;if(a!==b||cc){try{localStorage.setItem(K,payload())}catch(e){}draw()}if(first&&(CT>(r.catsTs||0)||m.items.length!==(r.items||[]).length||(r.del||[]).length!==m.del.length))persist()}
   else if(first&&I.length)persist()},function(){})}
 function lst(){var t=q.toLowerCase().split(/\s+/).filter(Boolean);
  var r=I.filter(function(x){if(x.g!==g)return false;if(cat&&x.cat!==cat)return false;if(df&&x.diff!==df)return false;if(vs==='v'&&!x.ver)return false;if(vs==='u'&&x.ver)return false;
@@ -17391,7 +17396,7 @@ anchor.parentNode.insertBefore(sec,anchor.nextSibling);
 function draw(){if(sel&&!find(sel))sel=null;
  $('gl-tabs').innerHTML=GDS.map(function(x){return'<button class="tab'+(x===g?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
  var base=I.filter(function(x){return x.g===g});
- $('gl-cats').innerHTML='<h3>'+esc(g)+'</h3>'+[''].concat(CATS).map(function(c){var n=base.filter(function(x){return!c||x.cat===c}).length;return'<button class="cat'+(cat===c?' on':'')+'" data-c="'+esc(c)+'"><span>'+(c||'All Categories')+'</span><i>'+n+'</i></button>'}).join('');
+ $('gl-cats').innerHTML='<h3>'+esc(g)+'</h3>'+[''].concat(CATS).map(function(c,ix){var n=base.filter(function(x){return!c||x.cat===c}).length;return'<div class="cr2"><button class="cat'+(cat===c?' on':'')+'" data-c="'+esc(c)+'"><span>'+esc(c||'All Categories')+'</span><i>'+n+'</i></button>'+(c?'<button type="button" class="ce" data-a="rencat" data-k="'+(ix-1)+'" title="Rename category">\u270E</button><button type="button" class="ce" data-a="delcat" data-k="'+(ix-1)+'" title="Delete category">\u2715</button>':'')+'</div>'}).join('')+'<button type="button" class="btn" data-a="addcat" style="margin-top:8px;width:100%;padding:6px">+ Add category</button>';
  var b=$('gl-body');if(sel){try{b.innerHTML=detail(find(sel))}catch(e){b.innerHTML='<div class="dt"><button class="btn" data-a="back">← Back</button><p style="color:#b42318">Could not show this command\'s details: '+esc(e&&e.message)+'</p><p style=\"font-size:12px;color:#555\">Technical info (send this to support): '+esc(dbg(sel,e))+'</p></div>'}return}
  var r=lst(),pages=Math.max(1,Math.ceil(r.length/PS));if(pg>pages)pg=pages;var sh=r.slice((pg-1)*PS,pg*PS);
  var h='<div class="bar"><input type="search" id="gl-q" placeholder="Search in '+esc(g)+' commands…" value="'+esc(q)+'"><select id="gl-df"><option value="">Difficulty</option>'+DIFF.map(function(x){return'<option'+(df===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select><select id="gl-vs"><option value="">Status</option><option value="v"'+(vs==='v'?' selected':'')+'>Verified</option><option value="u"'+(vs==='u'?' selected':'')+'>Unverified</option></select><select id="gl-so"><option value="new">Newest</option><option value="az"'+(so==='az'?' selected':'')+'>A–Z</option></select></div>';
@@ -17477,6 +17482,18 @@ function dash(r){var sx=sel2&&find(sel2);if(sx&&sx.g!==g)sx=null;if(!sx)sel2=nul
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='side'){sel2=t.dataset.id;draw()}else if(t.dataset.a==='closeside'){sel2=null;draw()}});
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='addcmd'){CD.push({c:'',p:''});cmDraw()}else if(t.dataset.a==='rmc'){CD.splice(+t.dataset.i,1);if(!CD.length)CD.push({c:'',p:''});cmDraw()}});
 sec.addEventListener('input',function(ev){var t=ev.target;if(t.dataset&&t.dataset.ci!=null)CD[+t.dataset.ci].c=t.value;else if(t.dataset&&t.dataset.cp!=null)CD[+t.dataset.cp].p=t.value});
+sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,k=+t.dataset.k;
+ if(a==='rencat'){var old=CATS[k],nv=prompt('Rename category',old);if(nv==null)return;nv=nv.trim();if(!nv||nv===old)return;
+  if(CATS.some(function(c,i){return i!==k&&c.toLowerCase()===nv.toLowerCase()})){toast('That category already exists.');return}
+  CATS[k]=nv;I.forEach(function(x){if(x.cat===old){x.cat=nv;x.ts=Date.now()}});if(cat===old)cat=nv;CT=Date.now();persist();draw();toast('Category renamed.')}
+ else if(a==='delcat'){var o2=CATS[k],n2=I.filter(function(x){return x.cat===o2}).length;if(CATS.length<=1){toast('Keep at least one category.');return}
+  if(n2&&o2==='Uncategorized'){toast('Move its commands to another category first.');return}
+  if(!confirm('Delete category "'+o2+'"?'+(n2?'\n'+n2+' command'+(n2>1?'s':'')+' will be moved to "Uncategorized".':'')))return;
+  if(n2){if(CATS.indexOf('Uncategorized')<0)CATS.push('Uncategorized');I.forEach(function(x){if(x.cat===o2){x.cat='Uncategorized';x.ts=Date.now()}})}
+  CATS.splice(CATS.indexOf(o2),1);if(cat===o2)cat='';CT=Date.now();persist();draw();toast('Category deleted.')}
+ else if(a==='addcat'){var nn=prompt('New category name');if(nn==null)return;nn=nn.trim();if(!nn)return;
+  if(CATS.some(function(c){return c.toLowerCase()===nn.toLowerCase()})){toast('That category already exists.');return}
+  CATS.push(nn);CT=Date.now();persist();draw();toast('Category added.')}});
 var gb=document.createElement('button');gb.type='button';gb.className='ptc-nav-btn';gb.setAttribute('data-aero','gdslib');gb.title='GDS Library';
 gb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-7a3 3 0 00-3 3v13a2 2 0 012-2h8z"/></svg><span class="aero-lbl">GDS Library</span>';
 nav.insertBefore(gb,anchor.nodeType&&nav.querySelector('[data-aero="ac"]')?nav.querySelector('[data-aero="ac"]').nextSibling:nav.firstChild);
