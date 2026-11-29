@@ -3713,6 +3713,39 @@ html[data-theme="dark"] #pwi-root .pwi-import textarea{background:#0E1E36;border
 @media(max-width:900px){#wr-perf-slot #pwi-patterns .pwi-bars{grid-template-columns:1fr}}
 </style>
 </head><body>
+<!-- ===== Startup gate: hides the login screen until the sign-in state is known, with a waiting screen and timer ===== -->
+<style id="aero-boot-css">
+html.aero-boot #cloud-auth-modal-backdrop{visibility:hidden!important}
+#aero-boot{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;background:#F5F7FB;color:#0F172A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .25s ease}
+html.aero-boot #aero-boot{display:flex}
+#aero-boot.ab-out{opacity:0;pointer-events:none}
+#aero-boot .ab-box{text-align:center;padding:24px;max-width:340px}
+#aero-boot .ab-spin{width:44px;height:44px;margin:0 auto 18px;border-radius:50%;border:4px solid #D7E3F4;border-top-color:#0F766E;animation:abSpin .9s linear infinite}
+#aero-boot .ab-t{font-size:18px;font-weight:700;letter-spacing:-.01em}
+#aero-boot .ab-s{margin-top:6px;font-size:13px;color:#64748B;font-variant-numeric:tabular-nums}
+#aero-boot .ab-slow{margin-top:16px;font-size:13px;color:#92400E;background:#FEF3C7;border-radius:10px;padding:10px 12px;line-height:1.5}
+#aero-boot .ab-slow[hidden]{display:none}
+#aero-boot .ab-slow button{margin-top:8px;font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 14px;background:#0F766E;color:#fff;cursor:pointer}
+@keyframes abSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#aero-boot .ab-spin{animation-duration:2.4s}#aero-boot{transition:none}}
+</style>
+<div id="aero-boot" role="status" aria-live="polite"><div class="ab-box"><div class="ab-spin" aria-hidden="true"></div><div class="ab-t">Checking your session&hellip;</div><div class="ab-s">Please wait <span id="ab-sec">0</span>s</div><div class="ab-slow" id="ab-slow" hidden>This is taking longer than usual. Please check your internet connection.<br><button type="button" id="ab-retry">Reload</button></div></div></div>
+<script id="aero-boot-js">
+(function(){
+  var h=document.documentElement,box=document.getElementById('aero-boot');if(!box)return;
+  h.classList.add('aero-boot');
+  var t0=Date.now(),sec=document.getElementById('ab-sec'),slow=document.getElementById('ab-slow'),done=false;
+  var iv=setInterval(function(){var n=Math.floor((Date.now()-t0)/1000);if(sec)sec.textContent=n;if(n>=8&&slow)slow.hidden=false},500);
+  function finish(){
+    if(done)return;done=true;clearInterval(iv);
+    box.classList.add('ab-out');h.classList.remove('aero-boot');
+    setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box)},400);
+  }
+  window.aeroBootDone=finish;
+  var rb=document.getElementById('ab-retry');if(rb)rb.addEventListener('click',function(){location.reload()});
+  setTimeout(finish,30000); /* never trap the user behind the waiting screen */
+})();
+</script>
     <div class="ptc-modal-backdrop" id="cloud-auth-modal-backdrop" style="display:flex; z-index:5000;">
       <div class="aero-auth-split">
         <div class="aero-auth-hero">
@@ -7197,6 +7230,7 @@ A.onChange(A.fillForm);
         checkForEmailLinkSignIn();
         checkForPasswordResetLink();
         auth.onAuthStateChanged((user) => {
+          setTimeout(() => { try{ window.aeroBootDone && window.aeroBootDone(); }catch(e){} }, 0);   // sign-in state is known: lift the startup waiting screen
           cloudAuthUser = user;
           setAuthBusy(false);
           const wasSignedIn = authWasSignedIn; authWasSignedIn = !!user;
@@ -7230,9 +7264,11 @@ A.onChange(A.fillForm);
         toast('Could not connect — check the config and try again.');
         setAuthBusy(false);
         setCloudStatus('error');
+        try{ window.aeroBootDone && window.aeroBootDone(); }catch(e){}
       }
     }, () => {
       setAuthBusy(false);
+      try{ window.aeroBootDone && window.aeroBootDone(); }catch(e){}
       toast('Could not load the cloud library — check your internet connection.');
       var ee = document.getElementById('cloud-auth-error');
       if(ee) ee.textContent = 'Cannot reach Firebase (offline, or gstatic.com is blocked). Check your connection or disable the blocker, then reload.';
@@ -17255,6 +17291,7 @@ html body #cloud-auth-modal-backdrop .aero-auth-footer{position:static!important
 #aero-gdslib .btn{border:1px solid #1f4a21;background:#fff;color:#1f4a21;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
 #aero-gdslib .btn:hover{background:#e8eedd}#aero-gdslib .btn.p{background:#1f4a21;color:#fff}#aero-gdslib .btn.d{border-color:#b42318;color:#b42318}
 #aero-gdslib .card{display:flex;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #d6d3c8;border-radius:10px;padding:14px;margin-bottom:10px}
+#aero-gdslib .card[data-a="view"]{cursor:pointer;transition:box-shadow .15s,border-color .15s}#aero-gdslib .card[data-a="view"]:hover{border-color:#1f4a21;box-shadow:0 4px 14px rgba(31,74,33,.15)}#aero-gdslib .card[data-a="view"]:focus-visible{outline:2px solid #1f4a21;outline-offset:2px}
 #aero-gdslib .ci{width:52px;height:52px;border-radius:10px;background:#e8eedd;color:#1f4a21;display:grid;place-items:center;flex:none;font-weight:800}
 #aero-gdslib .cm{flex:1;min-width:200px}#aero-gdslib .cm h4{margin:0;font-size:17px}
 #aero-gdslib .bg{display:inline-block;font-size:11.5px;border-radius:5px;padding:2px 8px;margin:4px 4px 0 0;background:#e8eedd;color:#1f4a21}
@@ -17321,7 +17358,7 @@ function draw(){if(sel&&!find(sel))sel=null;
  var r=lst(),pages=Math.max(1,Math.ceil(r.length/PS));if(pg>pages)pg=pages;var sh=r.slice((pg-1)*PS,pg*PS);
  var h='<div class="bar"><input type="search" id="gl-q" placeholder="Search in '+esc(g)+' commands…" value="'+esc(q)+'"><select id="gl-df"><option value="">Difficulty</option>'+DIFF.map(function(x){return'<option'+(df===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select><select id="gl-vs"><option value="">Status</option><option value="v"'+(vs==='v'?' selected':'')+'>Verified</option><option value="u"'+(vs==='u'?' selected':'')+'>Unverified</option></select><select id="gl-so"><option value="new">Newest</option><option value="az"'+(so==='az'?' selected':'')+'>A–Z</option></select></div>';
  if(!sh.length)h+='<div class="em"><b>'+(I.length?'No commands match.':'Your library is empty.')+'</b><br>'+(I.length?'Clear a filter or add a command for '+esc(g)+'.':'Nothing is pre-filled. Add commands you have confirmed yourself, with optional screenshots.')+'<br><br><button class="btn p" data-a="add">+ Add command</button></div>';
- else h+=sh.map(function(x){return'<div class="card"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4>'+esc(x.title)+'</h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'+((x.imgs||[]).length?'<span class="bg">'+x.imgs.length+' image'+(x.imgs.length>1?'s':'')+'</span>':'')+'<p style="margin:6px 0 0;font-size:13px;color:#555">'+esc(x.desc)+'</p></div><div class="sx">'+esc((x.syntax||'').split('\n')[0])+'</div><div class="ca"><button class="btn" data-a="view" data-id="'+x.id+'">View Details →</button><button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button></div></div>'}).join('');
+ else h+=sh.map(function(x){return'<div class="card" data-a="view" data-id="'+x.id+'" role="button" tabindex="0" aria-label="View details: '+esc(x.title)+'"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4>'+esc(x.title)+'</h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'+((x.imgs||[]).length?'<span class="bg">'+x.imgs.length+' image'+(x.imgs.length>1?'s':'')+'</span>':'')+'<p style="margin:6px 0 0;font-size:13px;color:#555">'+esc(x.desc)+'</p></div><div class="sx">'+esc((x.syntax||'').split('\n')[0])+'</div><div class="ca"><button class="btn" data-a="view" data-id="'+x.id+'">View Details →</button><button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button></div></div>'}).join('');
  h+='<div class="pg"><span style="margin-right:auto">Showing '+(r.length?(pg-1)*PS+1:0)+'–'+Math.min(pg*PS,r.length)+' of '+r.length+' commands</span>'+(function(){var s='';for(var i=1;i<=pages;i++)s+='<button data-p="'+i+'" class="'+(i===pg?'on':'')+'">'+i+'</button>';return s})()+'</div>';
  b.innerHTML=h}
 function detail(x){var rel=(x.rel||[]).map(find).filter(Boolean);
@@ -17353,6 +17390,7 @@ sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a],[dat
  else if(a==='copy'){var x=find(id);try{navigator.clipboard.writeText(x.syntax).then(function(){toast('Copied')})}catch(e){toast('Copy failed')}}
  else if(a==='del'){if(confirm('Delete this command permanently? This cannot be undone.')){I=I.filter(function(y){return y.id!==id});DEL.push(id);sel=null;persist();draw();toast('Command deleted.')}}
  else if(a==='zoom'){var m=find(id).imgs[+t.dataset.i],l=document.createElement('div');l.id='gl-lb';l.innerHTML='<img src="'+m.d+'" alt="">';l.onclick=function(){l.remove()};document.body.appendChild(l)}});
+sec.addEventListener('keydown',function(ev){var c=ev.target;if((ev.key==='Enter'||ev.key===' ')&&c.classList&&c.classList.contains('card')&&c.dataset.a==='view'){ev.preventDefault();c.click()}});
 sec.addEventListener('input',function(ev){var t=ev.target;if(t.id==='gl-q'){q=t.value;pg=1;var p=t.selectionStart;draw();var n=$('gl-q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}}else if(t.dataset&&t.dataset.cap!=null)PD[+t.dataset.cap].cap=t.value});
 sec.addEventListener('change',function(ev){var t=ev.target;if(t.id==='gl-df'){df=t.value;pg=1;draw()}else if(t.id==='gl-vs'){vs=t.value;pg=1;draw()}else if(t.id==='gl-so'){so=t.value;draw()}
  else if(t.id==='gf-g'){var gg=t.value,r=$('gf-r');r.innerHTML=I.filter(function(y){return y.g===gg&&(!ed||y.id!==ed.id)}).map(function(y){return'<option value="'+y.id+'">'+esc(y.title)+'</option>'}).join('')}
