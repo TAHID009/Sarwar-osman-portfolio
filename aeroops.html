@@ -17373,7 +17373,7 @@ function lst(){var t=q.toLowerCase().split(/\s+/).filter(Boolean);
 function dbg(id,e){try{var x=find(id)||{};return 'id='+id+' | '+Object.keys(x).map(function(k){var v=x[k];return k+':'+(Array.isArray(v)?'array('+v.length+')':typeof v)}).join(', ')+' | '+String(e&&e.stack||e).split('\n').slice(0,2).join(' ')}catch(z){return String(e)}}
 function find(id){for(var i=0;i<I.length;i++)if(I[i].id===id)return I[i]}
 var sec=document.createElement('section');sec.id='aero-gdslib';sec.className='aero-page';sec.setAttribute('aria-label','GDS Library');
-sec.innerHTML='<div class="gh"><div><h2>GDS Library</h2><p>Your own GDS commands, notes and screenshots in one place</p></div><span class="gsp"></span><button class="btn p" data-a="add">+ Add command</button></div><div class="tabs" id="gl-tabs"></div><div class="gb"><div class="cats" id="gl-cats"></div><div class="main"><div id="gl-body"></div></div></div><dialog id="gl-dlg"></dialog>';
+sec.innerHTML='<div class="gh"><div><h2>GDS Library</h2><p>Your own GDS commands, notes and screenshots in one place</p></div><span class="gsp"></span><button class="btn" data-a="imp" style="margin-right:8px">Import from Doc</button><button class="btn p" data-a="add">+ Add command</button></div><div class="tabs" id="gl-tabs"></div><div class="gb"><div class="cats" id="gl-cats"></div><div class="main"><div id="gl-body"></div></div></div><dialog id="gl-dlg"></dialog>';
 anchor.parentNode.insertBefore(sec,anchor.nextSibling);
 function draw(){if(sel&&!find(sel))sel=null;
  $('gl-tabs').innerHTML=GDS.map(function(x){return'<button class="tab'+(x===g?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
@@ -17424,6 +17424,39 @@ sec.addEventListener('change',function(ev){var t=ev.target;if(t.id==='gl-df'){df
  else if(t.id==='gf-g'){var gg=t.value,r=$('gf-r');r.innerHTML=I.filter(function(y){return y.g===gg&&(!ed||y.id!==ed.id)}).map(function(y){return'<option value="'+y.id+'">'+esc(y.title)+'</option>'}).join('')}
  else if(t.id==='gf-i'){var fs=[].slice.call(t.files).filter(function(f){return/^image\/(jpeg|png|webp)$/.test(f.type)});if(!fs.length){toast('Use JPG, PNG or WEBP images.');return}
   Promise.all(fs.map(compress)).then(function(r){r.forEach(function(d){PD.push({d:d,cap:''})});t.value='';th()}).catch(function(){toast('Could not read that image.')})}});
+/* ---- Import from Doc (.docx / .txt / pasted text) ---- */
+var IMP=[];
+function zipText(buf,want){var v=new DataView(buf),n=v.byteLength,e=-1,i;for(i=n-22;i>=0;i--){if(v.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)return Promise.reject(new Error('Not a valid .docx'));
+ var cnt=v.getUint16(e+10,true),p=v.getUint32(e+16,true),dec=new TextDecoder();
+ for(var k=0;k<cnt;k++){if(v.getUint32(p,true)!==0x02014b50)break;var m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nm=dec.decode(new Uint8Array(buf,p+46,nl));p+=46+nl+xl+cl;
+  if(nm!==want)continue;var ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),data=new Uint8Array(buf,ds,cs);
+  if(m===0)return Promise.resolve(dec.decode(data));
+  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('This browser cannot open .docx. Paste the text instead.'));
+  var st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Response(st).text()}
+ return Promise.reject(new Error('document.xml not found in .docx'))}
+function docxLines(xml){var d=new DOMParser().parseFromString(xml,'application/xml'),ps=d.getElementsByTagName('w:p'),out=[];
+ for(var i=0;i<ps.length;i++){var t='',ns=ps[i].getElementsByTagName('*');for(var j=0;j<ns.length;j++){var nn=ns[j].nodeName;if(nn==='w:t')t+=ns[j].textContent;else if(nn==='w:br')t+='\n';else if(nn==='w:tab')t+='\t'}out=out.concat(t.split('\n'))}
+ return out}
+function pick(list,v,def){v=(v||'').trim().toLowerCase();for(var i=0;i<list.length;i++)if(list[i].toLowerCase()===v)return list[i];return def}
+function parseImp(lines){var LB=/^\s*(title|command|syntax|description|desc|explanation|example|notes?|category|difficulty|gds)\s*[:\-\u2013]\s*(.*)$/i,map={command:'syntax',syntax:'syntax',description:'desc',desc:'desc',explanation:'expl',example:'ex',note:'notes',notes:'notes',category:'cat',difficulty:'diff',gds:'g',title:'title'},out=[],cur=null,last=null,labeled=lines.some(function(l){return/^\s*(title|command|syntax)\s*[:\-\u2013]/i.test(l)});
+ if(labeled){lines.forEach(function(l){var m=LB.exec(l);if(m){var f=map[m[1].toLowerCase()];if(f==='title'){cur={title:m[2].trim()};out.push(cur);last='title';return}if(!cur){cur={};out.push(cur)}cur[f]=m[2];last=f}else if(cur&&last&&l.trim()!==''){cur[last]=(cur[last]?cur[last]+'\n':'')+l}})}
+ else{var blk=[];var flush=function(){if(blk.length){out.push({title:blk[0].trim(),syntax:blk.slice(1).join('\n')});blk=[]}};lines.forEach(function(l){if(l.trim()==='')flush();else blk.push(l)});flush()}
+ return out.filter(function(x){return(x.title||'').trim()&&(x.syntax||'').trim()})}
+function impShow(){var b=$('gi-pv');if(!b)return;b.innerHTML=IMP.length?'<b>'+IMP.length+' command'+(IMP.length>1?'s':'')+' found:</b><ol style="margin:4px 0 0 18px;padding:0;max-height:140px;overflow:auto;font-size:13px">'+IMP.map(function(x){return'<li>'+esc(x.title)+'</li>'}).join('')+'</ol>':'<span style="color:#555">Choose a file or paste text. Found commands will be listed here.</span>'}
+function impText(t){IMP=parseImp(String(t).replace(/\r/g,'').split('\n'));impShow()}
+function impForm(){IMP=[];var o=function(a,v){return a.map(function(k){return'<option'+(k===v?' selected':'')+'>'+esc(k)+'</option>'}).join('')};
+ $('gl-dlg').innerHTML='<div class="fm"><h3>Import from Doc</h3><div class="g2"><label>Default GDS<select id="gi-g">'+o(GDS,g)+'</select></label><label>Default category<select id="gi-c">'+o(CATS,cat||CATS[0])+'</select></label></div><label>Word file (.docx) or text file<input type="file" id="gi-f" accept=".docx,.txt"></label><label>Or paste the text here<textarea id="gi-t" class="m" rows="5" placeholder="Title: Generate PNR&#10;Command:&#10;02N1 or 02N1*&#10;-LAST/FIRST MR&#10;Description: Only PNR creation"></textarea></label><div id="gi-pv" style="background:#f1efe7;border-radius:8px;padding:10px;font-size:13px"></div><div style="font-size:12px;color:#555">Format: each command starts with <b>Title:</b> then <b>Command:</b> (many lines allowed), optional <b>Description:</b>, <b>Explanation:</b>, <b>Example:</b>, <b>Notes:</b>, <b>Category:</b>, <b>Difficulty:</b>, <b>GDS:</b>. Without labels, separate commands by a blank line: first line = title, next lines = command. Duplicates are skipped. You can edit everything afterwards.</div><div class="er" id="gi-er"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="cancel">Cancel</button><button class="btn p" data-a="impgo">Import</button></div></div>';
+ impShow();$('gl-dlg').showModal()}
+function impGo(){var e=$('gi-er');if(!IMP.length){e.textContent='Nothing to import.';return}var dg=$('gi-g').value,dc=$('gi-c').value,add=0,sk=0,t0=Date.now();
+ IMP.forEach(function(x,i){var gg=pick(GDS,x.g,dg),cc=pick(CATS,x.cat,dc),sy=(x.syntax||'').replace(/^\n+|\s+$/g,'');
+  if(I.some(function(y){return y.g===gg&&y.cat===cc&&y.title.toLowerCase()===x.title.trim().toLowerCase()&&y.syntax===sy})){sk++;return}
+  I.unshift({id:'gl'+t0.toString(36)+i+Math.random().toString(36).slice(2,5),g:gg,cat:cc,title:x.title.trim(),syntax:sy,desc:(x.desc||'').trim(),expl:(x.expl||'').trim(),ex:(x.ex||'').trim(),notes:(x.notes||'').trim(),diff:pick(DIFF,x.diff,'Basic'),ver:false,rel:[],imgs:[],ts:t0-i});add++});
+ $('gl-dlg').close();g=pick(GDS,IMP[0]&&IMP[0].g,dg);cat='';pg=1;sel=null;persist();draw();toast(add+' imported'+(sk?', '+sk+' duplicate skipped':'')+'.')}
+sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='imp')impForm();else if(t.dataset.a==='impgo')impGo()});
+sec.addEventListener('change',function(ev){var t=ev.target;if(t.id!=='gi-f'||!t.files[0])return;var f=t.files[0];
+ if(/\.docx$/i.test(f.name))f.arrayBuffer().then(function(b){return zipText(b,'word/document.xml')}).then(function(x){IMP=parseImp(docxLines(x));impShow()}).catch(function(er){$('gi-er').textContent=er.message});
+ else f.text().then(impText)});
+sec.addEventListener('input',function(ev){if(ev.target.id==='gi-t')impText(ev.target.value)});
 var gb=document.createElement('button');gb.type='button';gb.className='ptc-nav-btn';gb.setAttribute('data-aero','gdslib');gb.title='GDS Library';
 gb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-7a3 3 0 00-3 3v13a2 2 0 012-2h8z"/></svg><span class="aero-lbl">GDS Library</span>';
 nav.insertBefore(gb,anchor.nodeType&&nav.querySelector('[data-aero="ac"]')?nav.querySelector('[data-aero="ac"]').nextSibling:nav.firstChild);
