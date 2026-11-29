@@ -17328,6 +17328,25 @@ html body #cloud-auth-modal-backdrop .aero-auth-footer{position:static!important
 #aero-gdslib .gth span{color:#fff;font-size:12px;align-self:center;padding:0 6px}
 #gl-lb{flex-direction:column;gap:10px}#gl-lb .lc{color:#fff;font-size:15px;text-align:center;max-width:90%}#gl-lb img{max-height:calc(100% - 50px)}
 @media(max-width:760px){#aero-gdslib .gr{grid-template-columns:1fr}}
+#aero-gdslib .card{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,340px);gap:16px;align-items:start;background:#0f1210;border:1px solid #2c322d;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#aero-gdslib .card .ci{background:#fff;color:#0f1210}
+#aero-gdslib .card .cm h4 .gt{color:#fff}
+#aero-gdslib .card .bg{background:#262b27;color:#fff;border:1px solid #3a413b}
+#aero-gdslib .card .bg.g{background:#fff;color:#0f1210;border-color:#fff}
+#aero-gdslib .card .bg.w{background:#262b27;color:#fcd34d;border-color:#5a4a14}
+#aero-gdslib .card .bg.v{background:#262b27;color:#6ee7b7;border-color:#14532d}
+#aero-gdslib .card .cmd{background:#000;color:#fff;border:1px solid #3a413b;border-radius:8px;padding:9px 12px;margin:10px 0 8px;font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-all}
+#aero-gdslib .card .tx{margin:6px 0 0;font-size:13px;color:#e5e7e5;line-height:1.5;white-space:pre-wrap}
+#aero-gdslib .card .tx b{color:#fff}
+#aero-gdslib .card .btn{background:#fff;color:#0f1210;border-color:#fff;margin-top:12px;padding:6px 16px}
+#aero-gdslib .card .btn:hover{background:#d9ddd9}
+#aero-gdslib .cimg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#aero-gdslib .cimg .ci1{position:relative;border:1px solid #3a413b;border-radius:8px;overflow:hidden;background:#000}
+#aero-gdslib .cimg .ci1:only-child{grid-column:1/-1}
+#aero-gdslib .cimg img{display:block;width:100%;height:120px;object-fit:cover;cursor:zoom-in}
+#aero-gdslib .cimg .ci1:only-child img{height:200px}
+#aero-gdslib .cimg .mo{position:absolute;inset:0;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;pointer-events:none}
+@media(max-width:900px){#aero-gdslib .card{grid-template-columns:52px minmax(0,1fr)}#aero-gdslib .cimg{grid-column:1/-1}}
 #gl-lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100003;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}#gl-lb img{max-width:100%;max-height:100%}
 @media(max-width:760px){#aero-gdslib .gb{flex-direction:column}#aero-gdslib .cats{width:auto}#aero-gdslib .ca{width:100%;flex-direction:row}#aero-gdslib .g2{grid-template-columns:1fr}}
 </style>
@@ -17371,7 +17390,11 @@ function draw(){if(sel&&!find(sel))sel=null;
  var r=lst(),pages=Math.max(1,Math.ceil(r.length/PS));if(pg>pages)pg=pages;var sh=r.slice((pg-1)*PS,pg*PS);
  var h='<div class="bar"><input type="search" id="gl-q" placeholder="Search in '+esc(g)+' commands…" value="'+esc(q)+'"><select id="gl-df"><option value="">Difficulty</option>'+DIFF.map(function(x){return'<option'+(df===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select><select id="gl-vs"><option value="">Status</option><option value="v"'+(vs==='v'?' selected':'')+'>Verified</option><option value="u"'+(vs==='u'?' selected':'')+'>Unverified</option></select><select id="gl-so"><option value="new">Newest</option><option value="az"'+(so==='az'?' selected':'')+'>A–Z</option></select></div>';
  if(!sh.length)h+='<div class="em"><b>'+(I.length?'No commands match.':'Your library is empty.')+'</b><br>'+(I.length?'Clear a filter or add a command for '+esc(g)+'.':'Nothing is pre-filled. Add commands you have confirmed yourself, with optional screenshots.')+'<br><br><button class="btn p" data-a="add">+ Add command</button></div>';
- else h+=sh.map(function(x){return'<div class="card"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4><button type="button" class="gt" data-a="view" data-id="'+x.id+'" title="Show details">'+esc(x.title)+'</button></h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'+((x.imgs||[]).length?'<span class="bg">'+x.imgs.length+' image'+(x.imgs.length>1?'s':'')+'</span>':'')+'<p style="margin:6px 0 0;font-size:13px;color:#555">'+esc(x.desc)+'</p>'+[['Explanation',x.expl],['Example',x.ex],['Notes',x.notes]].map(function(p){return p[1]?'<p style="margin:4px 0 0;font-size:12.5px;color:#444;white-space:pre-wrap"><b>'+p[0]+':</b> '+esc(p[1].length>160?p[1].slice(0,160)+'…':p[1])+'</p>':''}).join('')+((x.imgs||[]).length?'<div class="gth">'+x.imgs.slice(0,4).map(function(m,i){return'<img data-a="zoom" data-id="'+x.id+'" data-i="'+i+'" src="'+m.d+'" alt="">'}).join('')+(x.imgs.length>4?'<span>+'+(x.imgs.length-4)+'</span>':'')+'</div>':'')+'</div><div class="sx">'+esc(x.syntax||'')+'</div><div class="ca"><button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button></div></div>'}).join('');
+ else h+=sh.map(function(x){var im=x.imgs||[],tx=function(l,v){return v?'<p class="tx"><b>'+l+':</b> '+esc(v.length>220?v.slice(0,220)+'…':v)+'</p>':''};
+  return'<div class="card"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4><button type="button" class="gt" data-a="view" data-id="'+x.id+'" title="Show details">'+esc(x.title)+'</button></h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'
+  +'<div class="cmd">'+esc(x.syntax||'')+'</div>'+(x.desc?'<p class="tx">'+esc(x.desc)+'</p>':'')+tx('Explanation',x.expl)+tx('Example',x.ex)+tx('Notes',x.notes)
+  +'<button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button></div>'
+  +(im.length?'<div class="cimg">'+im.slice(0,4).map(function(m,i){return'<div class="ci1"><img data-a="zoom" data-id="'+x.id+'" data-i="'+i+'" src="'+m.d+'" alt="'+esc(m.cap||x.title)+'">'+(i===3&&im.length>4?'<div class="mo">+'+(im.length-4)+'</div>':'')+'</div>'}).join('')+'</div>':'')+'</div>'}).join('');
  h+='<div class="pg"><span style="margin-right:auto">Showing '+(r.length?(pg-1)*PS+1:0)+'–'+Math.min(pg*PS,r.length)+' of '+r.length+' commands</span>'+(function(){var s='';for(var i=1;i<=pages;i++)s+='<button data-p="'+i+'" class="'+(i===pg?'on':'')+'">'+i+'</button>';return s})()+'</div>';
  b.innerHTML=h}
 function detail(x){var rel=(x.rel||[]).map(find).filter(Boolean);
