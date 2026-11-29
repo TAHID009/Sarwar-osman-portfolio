@@ -17386,7 +17386,7 @@ function draw(){if(sel&&!find(sel))sel=null;
  else h+=sh.map(function(x){var im=x.imgs||[],tx=function(l,v){return v?'<p class="tx"><b>'+l+':</b> '+esc(v.length>220?v.slice(0,220)+'…':v)+'</p>':''};
   return'<div class="card"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4><button type="button" class="gt" data-a="view" data-id="'+x.id+'" title="Show details">'+esc(x.title)+'</button></h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'
   +'<div class="cmd">'+esc(x.syntax||'')+'</div>'+(x.desc?'<p class="tx">'+esc(x.desc)+'</p>':'')+tx('Explanation',x.expl)+tx('Example',x.ex)+tx('Notes',x.notes)
-  +'<button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button></div>'
+  +'<button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button> <button class="btn d" data-a="del" data-id="'+x.id+'" style="margin-left:6px">Delete</button></div>'
   +(im.length?'<div class="cimg">'+im.slice(0,4).map(function(m,i){return'<div class="ci1"><img data-a="zoom" data-id="'+x.id+'" data-i="'+i+'" src="'+m.d+'" alt="'+esc(m.cap||x.title)+'">'+(i===3&&im.length>4?'<div class="mo">+'+(im.length-4)+'</div>':'')+'</div>'}).join('')+'</div>':'')+'</div>'}).join('');
  h+='<div class="pg"><span style="margin-right:auto">Showing '+(r.length?(pg-1)*PS+1:0)+'–'+Math.min(pg*PS,r.length)+' of '+r.length+' commands</span>'+(function(){var s='';for(var i=1;i<=pages;i++)s+='<button data-p="'+i+'" class="'+(i===pg?'on':'')+'">'+i+'</button>';return s})()+'</div>';
  b.innerHTML=h}
