@@ -17329,13 +17329,14 @@ var K='aeroops.glItems',MAX=950000,PS=6,I=[],DEL=[],g=GDS[0],cat='',q='',df='',v
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f4a21;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;z-index:100004';document.body.appendChild(d);setTimeout(function(){d.remove()},3500)}
-function load(){try{var p=JSON.parse(localStorage.getItem(K)||'{}');I=p.items||[];DEL=p.del||[]}catch(e){I=[];DEL=[]}}
+function fix(a){return(Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'}).map(function(x,i){if(!x.id){var k=[x.g,x.cat,x.title,x.syntax].join('|'),h=5381;for(var j=0;j<k.length;j++)h=((h<<5)+h+k.charCodeAt(j))|0;x.id='glx'+(h>>>0).toString(36)}if(!Array.isArray(x.rel))x.rel=[];if(!Array.isArray(x.imgs))x.imgs=[];return x})}
+function load(){try{var p=JSON.parse(localStorage.getItem(K)||'{}');I=fix(p.items);DEL=p.del||[]}catch(e){I=[];DEL=[]}}
 function payload(){return JSON.stringify({items:I,del:DEL.slice(-300)})}
 function persist(){var s=payload();try{localStorage.setItem(K,s)}catch(e){toast('This device is out of storage space.')}
  if(db&&uid){if(s.length>MAX){toast('Saved on this device only: the library is over the ~1 MB cloud limit. Remove some images.');return}
   db.collection('kh_settings').doc(uid).set({ownerUid:uid,glItems:s,updatedAt:new Date().toISOString()},{merge:true}).catch(function(e){toast(e&&e.code==='permission-denied'?'Cloud save blocked by Firebase rules. Saved on this device.':'Cloud save failed. Saved on this device.')})}}
-function merge(r){var d={};DEL.concat(r.del||[]).forEach(function(x){d[x]=1});var m={};I.concat(r.items||[]).forEach(function(x){if(d[x.id])return;if(!m[x.id]||(x.ts||0)>(m[x.id].ts||0))m[x.id]=x});
- var arr=Object.keys(m).map(function(k){return m[k]}),dl=Object.keys(d);return{items:arr,del:dl}}
+function merge(r){var d={};DEL.concat(r.del||[]).forEach(function(x){d[x]=1});var m={};I.concat(fix(r.items)).forEach(function(x){if(d[x.id])return;if(!m[x.id]||(x.ts||0)>(m[x.id].ts||0))m[x.id]=x});
+ var arr=fix(Object.keys(m).map(function(k){return m[k]})),dl=Object.keys(d);return{items:arr,del:dl}}
 function tick(){var u=null;try{u=window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser}catch(e){}
  if(!u){if(uid){if(un)un();un=null;uid=null;db=null;synced=false}return}
  if(uid===u.uid)return;uid=u.uid;db=firebase.firestore();synced=false;
@@ -17354,7 +17355,7 @@ function draw(){if(sel&&!find(sel))sel=null;
  $('gl-tabs').innerHTML=GDS.map(function(x){return'<button class="tab'+(x===g?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
  var base=I.filter(function(x){return x.g===g});
  $('gl-cats').innerHTML='<h3>'+esc(g)+'</h3>'+[''].concat(CATS).map(function(c){var n=base.filter(function(x){return!c||x.cat===c}).length;return'<button class="cat'+(cat===c?' on':'')+'" data-c="'+esc(c)+'"><span>'+(c||'All Categories')+'</span><i>'+n+'</i></button>'}).join('');
- var b=$('gl-body');if(sel){b.innerHTML=detail(find(sel));return}
+ var b=$('gl-body');if(sel){try{b.innerHTML=detail(find(sel))}catch(e){b.innerHTML='<div class="dt"><button class="btn" data-a="back">← Back</button><p style="color:#b42318">Could not show this command\'s details: '+esc(e&&e.message)+'</p></div>'}return}
  var r=lst(),pages=Math.max(1,Math.ceil(r.length/PS));if(pg>pages)pg=pages;var sh=r.slice((pg-1)*PS,pg*PS);
  var h='<div class="bar"><input type="search" id="gl-q" placeholder="Search in '+esc(g)+' commands…" value="'+esc(q)+'"><select id="gl-df"><option value="">Difficulty</option>'+DIFF.map(function(x){return'<option'+(df===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select><select id="gl-vs"><option value="">Status</option><option value="v"'+(vs==='v'?' selected':'')+'>Verified</option><option value="u"'+(vs==='u'?' selected':'')+'>Unverified</option></select><select id="gl-so"><option value="new">Newest</option><option value="az"'+(so==='az'?' selected':'')+'>A–Z</option></select></div>';
  if(!sh.length)h+='<div class="em"><b>'+(I.length?'No commands match.':'Your library is empty.')+'</b><br>'+(I.length?'Clear a filter or add a command for '+esc(g)+'.':'Nothing is pre-filled. Add commands you have confirmed yourself, with optional screenshots.')+'<br><br><button class="btn p" data-a="add">+ Add command</button></div>';
