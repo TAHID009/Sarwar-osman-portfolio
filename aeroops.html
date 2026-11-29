@@ -17358,6 +17358,12 @@ html body #cloud-auth-modal-backdrop .aero-auth-footer{position:static!important
 #aero-gdslib .mw{display:flex;gap:4px;align-items:stretch}#aero-gdslib .mw .mc{flex:1;min-width:0}
 #aero-gdslib .mvb{display:flex;flex-direction:column;justify-content:center}#aero-gdslib .mvb .ce{opacity:.8;padding:2px 6px;font-size:11px}
 #aero-gdslib .ce[disabled]{opacity:.15;cursor:default}#aero-gdslib .btn[disabled]{opacity:.3;cursor:default}
+#aero-gdslib .gp{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#9a9a8a;padding:6px 3px;font-size:14px;line-height:1;letter-spacing:-3px;flex:none;display:flex;align-items:center}
+#aero-gdslib .gp:hover{color:#1f4a21}#aero-gdslib .gp:active{cursor:grabbing}
+#aero-gdslib .gpa{position:absolute;top:-1px;left:50%;transform:translateX(-50%) rotate(90deg);padding:3px 8px;z-index:2}
+#aero-gdslib .card{position:relative}
+#aero-gdslib .dragging{opacity:.4}
+#aero-gdslib .dr-b{box-shadow:inset 0 3px 0 #1f4a21}#aero-gdslib .dr-a{box-shadow:inset 0 -3px 0 #1f4a21}#aero-gdslib .dr-l{box-shadow:inset 3px 0 0 #1f4a21}#aero-gdslib .dr-r{box-shadow:inset -3px 0 0 #1f4a21}
 #gl-lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100003;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}#gl-lb img{max-width:100%;max-height:100%}
 @media(max-width:760px){#aero-gdslib .gb{flex-direction:column}#aero-gdslib .cats{width:auto}#aero-gdslib .ca{width:100%;flex-direction:row}#aero-gdslib .g2{grid-template-columns:1fr}}
 </style>
@@ -17399,16 +17405,16 @@ anchor.parentNode.insertBefore(sec,anchor.nextSibling);
 function draw(){if(sel&&!find(sel))sel=null;
  $('gl-tabs').innerHTML=GDS.map(function(x){return'<button class="tab'+(x===g?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
  var base=I.filter(function(x){return x.g===g});
- $('gl-cats').innerHTML='<h3>'+esc(g)+'</h3>'+[''].concat(CATS).map(function(c,ix){var n=base.filter(function(x){return!c||x.cat===c}).length;return'<div class="cr2"><button class="cat'+(cat===c?' on':'')+'" data-c="'+esc(c)+'"><span>'+esc(c||'All Categories')+'</span><i>'+n+'</i></button>'+(c?'<span class="mvb"><button type="button" class="ce" data-a="catup" data-k="'+(ix-1)+'" title="Move up"'+(ix<2?' disabled':'')+'>\u25B2</button><button type="button" class="ce" data-a="catdn" data-k="'+(ix-1)+'" title="Move down"'+(ix>=CATS.length?' disabled':'')+'>\u25BC</button></span><button type="button" class="ce" data-a="rencat" data-k="'+(ix-1)+'" title="Rename category">\u270E</button><button type="button" class="ce" data-a="delcat" data-k="'+(ix-1)+'" title="Delete category">\u2715</button>':'')+'</div>'}).join('')+'<button type="button" class="btn" data-a="addcat" style="margin-top:8px;width:100%;padding:6px">+ Add category</button>';
+ $('gl-cats').innerHTML='<h3>'+esc(g)+'</h3>'+[''].concat(CATS).map(function(c,ix){var n=base.filter(function(x){return!c||x.cat===c}).length;return'<div class="cr2"'+(c?' data-dk="cat" data-k="'+(ix-1)+'"':'')+'><span class="gp"'+(c?' data-drag="cat" title="Drag to reorder"':' style="visibility:hidden"')+'>\u22EE\u22EE</span><button class="cat'+(cat===c?' on':'')+'" data-c="'+esc(c)+'"><span>'+esc(c||'All Categories')+'</span><i>'+n+'</i></button>'+(c?'<button type="button" class="ce" data-a="rencat" data-k="'+(ix-1)+'" title="Rename category">\u270E</button><button type="button" class="ce" data-a="delcat" data-k="'+(ix-1)+'" title="Delete category">\u2715</button>':'')+'</div>'}).join('')+'<button type="button" class="btn" data-a="addcat" style="margin-top:8px;width:100%;padding:6px">+ Add category</button>';
  var b=$('gl-body');if(sel){try{b.innerHTML=detail(find(sel))}catch(e){b.innerHTML='<div class="dt"><button class="btn" data-a="back">← Back</button><p style="color:#b42318">Could not show this command\'s details: '+esc(e&&e.message)+'</p><p style=\"font-size:12px;color:#555\">Technical info (send this to support): '+esc(dbg(sel,e))+'</p></div>'}return}
  var r=lst(),pages=Math.max(1,Math.ceil(r.length/PS));if(pg>pages)pg=pages;var sh=r.slice((pg-1)*PS,pg*PS);
  var h='<div class="bar"><input type="search" id="gl-q" placeholder="Search in '+esc(g)+' commands…" value="'+esc(q)+'"><select id="gl-df"><option value="">Difficulty</option>'+DIFF.map(function(x){return'<option'+(df===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select><select id="gl-vs"><option value="">Status</option><option value="v"'+(vs==='v'?' selected':'')+'>Verified</option><option value="u"'+(vs==='u'?' selected':'')+'>Unverified</option></select><select id="gl-so"><option value="ord"'+(so==='ord'?' selected':'')+'>My order</option><option value="new"'+(so==='new'?' selected':'')+'>Newest</option><option value="az"'+(so==='az'?' selected':'')+'>A–Z</option></select></div>';
  if(!cat&&r.length){h+=dash(r);b.innerHTML=h;return}
  if(!sh.length)h+='<div class="em"><b>'+(I.length?'No commands match.':'Your library is empty.')+'</b><br>'+(I.length?'Clear a filter or add a command for '+esc(g)+'.':'Nothing is pre-filled. Add commands you have confirmed yourself, with optional screenshots.')+'<br><br><button class="btn p" data-a="add">+ Add command</button></div>';
  else h+=sh.map(function(x){var im=x.imgs||[],tx=function(l,v){return v?'<p class="tx"><b>'+l+':</b> '+esc(v.length>220?v.slice(0,220)+'…':v)+'</p>':''};
-  return'<div class="card"><div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4><button type="button" class="gt" data-a="view" data-id="'+x.id+'" title="Show details">'+esc(x.title)+'</button></h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'
+  return'<div class="card" data-dk="cmd" data-id="'+x.id+'">'+(cm()?'<span class="gp gpa" data-drag="cmd" title="Drag to reorder">\u22EE\u22EE</span>':'')+'<div class="ci">'+esc(x.g.charAt(0))+'</div><div class="cm"><h4><button type="button" class="gt" data-a="view" data-id="'+x.id+'" title="Show details">'+esc(x.title)+'</button></h4><span class="bg g">'+esc(x.g)+'</span><span class="bg">'+esc(x.cat)+'</span><span class="bg">'+esc(x.diff)+'</span><span class="bg '+(x.ver?'v':'w')+'">'+(x.ver?'Verified':'Unverified')+'</span>'
   +cl(x).map(function(r){return'<div class="cmd">'+esc(r.c)+'</div>'+tx('Purpose',r.p)}).join('')
-  +'<button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button> <button class="btn d" data-a="del" data-id="'+x.id+'" style="margin-left:6px">Delete</button>'+mvb(x,r,'btn')+'</div>'
+  +'<button class="btn" data-a="edit" data-id="'+x.id+'">Edit</button> <button class="btn d" data-a="del" data-id="'+x.id+'" style="margin-left:6px">Delete</button></div>'
   +(im.length?'<div class="cimg">'+im.slice(0,4).map(function(m,i){return'<div class="ci1"><img data-a="zoom" data-id="'+x.id+'" data-i="'+i+'" src="'+m.d+'" alt="'+esc(m.cap||x.title)+'">'+(i===3&&im.length>4?'<div class="mo">+'+(im.length-4)+'</div>':'')+'</div>'}).join('')+'</div>':'')+'</div>'}).join('');
  h+='<div class="pg"><span style="margin-right:auto">Showing '+(r.length?(pg-1)*PS+1:0)+'–'+Math.min(pg*PS,r.length)+' of '+r.length+' commands</span>'+(function(){var s='';for(var i=1;i<=pages;i++)s+='<button data-p="'+i+'" class="'+(i===pg?'on':'')+'">'+i+'</button>';return s})()+'</div>';
  b.innerHTML=h}
@@ -17481,7 +17487,7 @@ sec.addEventListener('change',function(ev){var t=ev.target;if(t.id!=='gi-f'||!t.
 sec.addEventListener('input',function(ev){if(ev.target.id==='gi-t')impText(ev.target.value)});
 var sel2=null;
 function dash(r){var sx=sel2&&find(sel2);if(sx&&sx.g!==g)sx=null;if(!sx)sel2=null;
- return'<div class="dsh'+(sx?' two':'')+'"><div class="mg">'+r.map(function(x){return'<div class="mw"><button type="button" class="mc'+(x.id===sel2?' on':'')+'" data-a="side" data-id="'+x.id+'"><b>'+esc(x.title)+'</b><span>'+esc(x.cat)+'</span></button>'+(cm()?'<span class="mvb">'+mvb(x,r,'ce')+'</span>':'')+'</div>'}).join('')+'</div>'+(sx?'<div class="sd">'+detail(sx,true)+'</div>':'')+'</div>'}
+ return'<div class="dsh'+(sx?' two':'')+'"><div class="mg">'+r.map(function(x){return'<div class="mw" data-dk="cmd" data-id="'+x.id+'">'+(cm()?'<span class="gp" data-drag="cmd" title="Drag to reorder">\u22EE\u22EE</span>':'')+'<button type="button" class="mc'+(x.id===sel2?' on':'')+'" data-a="side" data-id="'+x.id+'"><b>'+esc(x.title)+'</b><span>'+esc(x.cat)+'</span></button></div>'}).join('')+'</div>'+(sx?'<div class="sd">'+detail(sx,true)+'</div>':'')+'</div>'}
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='side'){sel2=t.dataset.id;draw()}else if(t.dataset.a==='closeside'){sel2=null;draw()}});
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='addcmd'){CD.push({c:'',p:''});cmDraw()}else if(t.dataset.a==='rmc'){CD.splice(+t.dataset.i,1);if(!CD.length)CD.push({c:'',p:''});cmDraw()}});
 sec.addEventListener('input',function(ev){var t=ev.target;if(t.dataset&&t.dataset.ci!=null)CD[+t.dataset.ci].c=t.value;else if(t.dataset&&t.dataset.cp!=null)CD[+t.dataset.cp].p=t.value});
@@ -17516,6 +17522,25 @@ function mv(id,d){var r=lst(),i=r.findIndex(function(x){return x.id===id}),j=i+d
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t||t.disabled)return;if(t.dataset.a==='mup')mv(t.dataset.id,-1);else if(t.dataset.a==='mdn')mv(t.dataset.id,1)});
 sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t||t.disabled)return;var a=t.dataset.a,k=+t.dataset.k,d=a==='catup'?-1:a==='catdn'?1:0;if(!d||k+d<0||k+d>=CATS.length)return;
  var x=CATS[k];CATS[k]=CATS[k+d];CATS[k+d]=x;CT=Date.now();persist();draw()});
+var DR=null;
+function reorderCmds(id,tid,after){var r=lst(),ids=r.map(function(x){return x.id}).filter(function(x){return x!==id}),ti=ids.indexOf(tid);if(ti<0)return;ids.splice(ti+(after?1:0),0,id);
+ var before={};I.forEach(function(x){before[x.id]=x.ord});var all=I.slice().sort(cmpOrd);all.forEach(function(x,k){x.ord=k+1});
+ var slots=r.map(function(x){return x.ord}).sort(function(a,b){return a-b});ids.forEach(function(i,k){find(i).ord=slots[k]});
+ I.forEach(function(x){if(before[x.id]!==x.ord)x.ts=(x.ts||0)+1});persist();draw()}
+function drClear(){[].slice.call(sec.querySelectorAll('.dr-a,.dr-b,.dr-l,.dr-r,.dragging')).forEach(function(n){n.classList.remove('dr-a','dr-b','dr-l','dr-r','dragging')});document.body.style.userSelect=''}
+sec.addEventListener('pointerdown',function(ev){var h=ev.target.closest('[data-drag]');if(!h||ev.button>0)return;var it=h.closest('[data-dk]');if(!it)return;ev.preventDefault();
+ DR={kind:h.dataset.drag,it:it,id:it.dataset.id,k:+it.dataset.k,over:null,after:false,on:false,y0:ev.clientY,x0:ev.clientX};try{h.setPointerCapture(ev.pointerId)}catch(e){}});
+document.addEventListener('pointermove',function(ev){if(!DR)return;
+ if(!DR.on){if(Math.abs(ev.clientY-DR.y0)+Math.abs(ev.clientX-DR.x0)<6)return;DR.on=true;DR.it.classList.add('dragging');document.body.style.userSelect='none'}
+ [].slice.call(sec.querySelectorAll('.dr-a,.dr-b,.dr-l,.dr-r')).forEach(function(n){n.classList.remove('dr-a','dr-b','dr-l','dr-r')});
+ var el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest&&el.closest('[data-dk="'+DR.kind+'"]');DR.over=null;
+ if(t&&t!==DR.it&&sec.contains(t)){var rc=t.getBoundingClientRect(),ic=DR.it.getBoundingClientRect(),hz=Math.abs(rc.top-ic.top)<8&&Math.abs(rc.left-ic.left)>8;
+  DR.after=hz?ev.clientX>rc.left+rc.width/2:ev.clientY>rc.top+rc.height/2;t.classList.add(hz?(DR.after?'dr-r':'dr-l'):(DR.after?'dr-a':'dr-b'));DR.over=t}
+ if(ev.clientY<60)window.scrollBy(0,-14);else if(ev.clientY>window.innerHeight-60)window.scrollBy(0,14)});
+function drEnd(){if(!DR)return;var d=DR;DR=null;drClear();if(!d.on||!d.over)return;
+ if(d.kind==='cat'){var from=d.k,to=+d.over.dataset.k;if(from===to)return;var item=CATS.splice(from,1)[0],ti=(to>from?to-1:to)+(d.after?1:0);CATS.splice(ti,0,item);CT=Date.now();persist();draw()}
+ else reorderCmds(d.id,d.over.dataset.id,d.after)}
+document.addEventListener('pointerup',drEnd);document.addEventListener('pointercancel',function(){DR=null;drClear()});
 var gb=document.createElement('button');gb.type='button';gb.className='ptc-nav-btn';gb.setAttribute('data-aero','gdslib');gb.title='GDS Library';
 gb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-7a3 3 0 00-3 3v13a2 2 0 012-2h8z"/></svg><span class="aero-lbl">GDS Library</span>';
 nav.insertBefore(gb,anchor.nodeType&&nav.querySelector('[data-aero="ac"]')?nav.querySelector('[data-aero="ac"]').nextSibling:nav.firstChild);
