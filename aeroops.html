@@ -2357,6 +2357,22 @@ button.lb-pill.lb-all{ background:rgba(255,255,255,.12); color:#fff; border-colo
 
 /* UI version helpers: v2-only elements stay hidden unless the v2 stylesheet is active */
 .aero-v2-only, .aero-greet, .ptc-back-profile, .ptc-brandbar-sub{ display:none; }
+
+/* ===== Reference image (Reissue / Refund / Void) ===== */
+.ptc-refimg-drop{ border:1.5px dashed var(--line,#CBD5E1); border-radius:8px; padding:12px 14px; font-size:12.5px; color:var(--muted,#64748B); background:#F8FAFC; cursor:pointer; text-align:center; transition:border-color .15s, background .15s; }
+.ptc-refimg-drop:hover, .ptc-refimg-drop:focus, .ptc-refimg-drop.over{ border-color:#1D4ED8; background:#F3F7FE; color:#1D4ED8; outline:none; }
+.ptc-refimg-thumbs{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.ptc-refimg-th{ position:relative; width:84px; height:84px; border:1px solid var(--line,#CBD5E1); border-radius:8px; overflow:hidden; background:#fff; }
+.ptc-refimg-th img{ width:100%; height:100%; object-fit:cover; cursor:zoom-in; display:block; }
+.ptc-refimg-th button{ position:absolute; top:3px; right:3px; width:20px; height:20px; border:0; border-radius:50%; background:rgba(15,23,42,.75); color:#fff; font-size:13px; line-height:20px; padding:0; cursor:pointer; }
+.ptc-refimg-th button:hover{ background:#B4453B; }
+.ptc-refimg-chip{ display:inline-block; margin-left:6px; padding:1px 7px; border:1px solid #BBD0F5; border-radius:10px; background:#F3F7FE; color:#1D4ED8; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.ptc-refimg-chip:hover{ background:#1D4ED8; color:#fff; }
+#refimg-lightbox{ position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,.88); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; }
+#refimg-lightbox img{ max-width:94vw; max-height:80vh; border-radius:8px; background:#fff; }
+#refimg-lightbox .rl-bar{ display:flex; gap:8px; align-items:center; color:#fff; font-size:13px; }
+#refimg-lightbox .rl-bar button{ border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.12); color:#fff; border-radius:6px; padding:5px 12px; cursor:pointer; font-size:13px; }
+#refimg-lightbox .rl-bar button:hover{ background:rgba(255,255,255,.25); }
 </style>
 <style id="aero-ui-v2">
 /* ===== AEROOPS UI v2 — professional ops shell (presentation only; no logic/IDs changed) ===== */
@@ -4295,7 +4311,16 @@ html.aero-boot #aero-boot{display:flex}
             <label class="aimp-fl aimp-part">Due Date *<input type="date" data-bind="f-duedate-t"></label>
             <div class="aimp-r aimp-strong"><span>Due Amount</span><b data-out="f-dueamt-t"></b></div>
           </div>
-          <div class="aimp-card aimp-rem"><h5>📝 Remarks</h5><textarea data-bind="f-note" rows="3" placeholder="Any additional notes"></textarea></div>
+          <div class="aimp-card aimp-rem"><h5>📝 Remarks</h5><textarea data-bind="f-note" rows="3" placeholder="Any additional notes"></textarea>
+            <div id="refimg-wrap" style="display:none;margin-top:10px;">
+              <div style="font-size:12px;font-weight:700;margin-bottom:5px;">🖼 Reference Image <span style="font-weight:400;color:var(--muted);font-size:11px;">(optional — up to 3)</span></div>
+              <div id="refimg-drop" class="ptc-refimg-drop" tabindex="0" role="button" aria-label="Add reference image">
+                <span>Click to choose, drag &amp; drop, or paste a screenshot (Ctrl+V)</span>
+                <input type="file" id="refimg-input" accept="image/*" multiple hidden />
+              </div>
+              <div id="refimg-thumbs" class="ptc-refimg-thumbs"></div>
+              <div class="ptc-field-hint" id="refimg-hint"></div>
+            </div></div>
           </div>
         </div>
         <div class="aimp-nonT" id="aimp-nonT">Choose a <b>transaction type</b> above to start entering the record.</div>
@@ -6881,6 +6906,7 @@ A.onChange(A.fillForm);
     const num = id => { const n = parseFloat(val(id)); return isNaN(n) ? NaN : n; };
     const fmt = n => (n === '' || n === undefined || n === null || isNaN(n)) ? '—' : Number(n).toFixed(2);
     const type = typeSelect.value, isT = type === 'Ticketing';
+    try{ if(window.aeroRefImg) window.aeroRefImg.sync(type); }catch(err){}
     bn.classList.toggle('aimp-t', isT); bn.classList.toggle('aimp-o', !!type && !isT); bn.classList.toggle('aimp-nt', !type);
     aimpSetSimple(!aimpFull);
     if(type !== aimpType){
@@ -7648,6 +7674,7 @@ A.onChange(A.fillForm);
   }
 
   function showSection(type){
+    try{ if(window.aeroRefImg) window.aeroRefImg.sync(type); }catch(err){}
     Object.values(sections).forEach(s => { if(s) s.style.display = 'none'; });
     if(type === 'Ticketing'){ sections.Ticketing.style.display = 'block'; }
     else if(type === 'Booking'){ sections.Booking.style.display = 'block'; }
@@ -8342,6 +8369,7 @@ A.onChange(A.fillForm);
       base.svc = num('f-svc-f');
       base.refundCharge = num('f-charge-f'); // stays manually editable for Void
     }
+    try{ const ri = window.aeroRefImg ? window.aeroRefImg.get(type) : []; if(ri.length) base.refImgs = ri; }catch(err){}
     return base;
   }
 
@@ -8558,7 +8586,7 @@ A.onChange(A.fillForm);
         <td class="mono ptc-col-secondary">${fmtMoney(e.adjustmentAmount)}</td>
         <td class="mono ptc-col-secondary">${esc(e.code)}</td>
         <td>${payCellHTML(e)}</td>
-        <td>${esc(e.note)}</td>
+        <td>${esc(e.note)}${(e.refImgs && e.refImgs.length) ? `<button type="button" class="ptc-refimg-chip" data-ri="${idx}" title="View reference image">📎 ${e.refImgs.length}</button>` : ''}</td>
         <td style="white-space:nowrap;">${e.editedAt ? `<span title="Last edited ${esc(new Date(e.editedAt).toLocaleString())}" style="margin-right:6px; font-size:12px; cursor:help;">✏️</span>` : ''}<button class="ptc-edit" data-idx="${idx}">Edit</button><button class="ptc-del" data-idx="${idx}">Remove</button></td>
       `;
       tbody.appendChild(tr);
@@ -8619,6 +8647,7 @@ A.onChange(A.fillForm);
     }catch(e){}
   }
 
+  window.__ptcEntryImgs = function(i){ const e = entries[parseInt(i, 10)]; return e && e.refImgs ? e.refImgs : null; };
   function persist(){
     try{
       localStorage.setItem(STORE_KEY, JSON.stringify(entries.concat(otherEntries)));
@@ -8639,6 +8668,7 @@ A.onChange(A.fillForm);
   }
 
   function clearForm(){
+    try{ if(window.aeroRefImg) window.aeroRefImg.reset(); }catch(err){}
     try{ if(window.__aimpReset) window.__aimpReset(); }catch(err){}
     try{ if(window.aeroCo) window.aeroCo.resetForm(); }catch(err){}
     setEntryContext('employment');
@@ -8745,6 +8775,7 @@ A.onChange(A.fillForm);
     setSelectOrOther('f-platform', 'f-platform-other', e.platform);
     setSelectOrOther('f-airline', 'f-airline-other', e.airline);
     setVal('f-note', e.note);
+    try{ if(window.aeroRefImg) window.aeroRefImg.set(e.refImgs); }catch(err){}
 
     if(e.txn === 'Booking'){
       setVal('f-sector-b', e.sector);
@@ -17558,6 +17589,101 @@ nav.addEventListener('click',function(e){var b=e.target.closest&&e.target.closes
 if(window.MutationObserver)new MutationObserver(mark).observe(root,{attributes:true,attributeFilter:['class','data-pane']});
 var op=window.ptcSetPane;if(typeof op==='function')window.ptcSetPane=function(){root.classList.remove('gl-active');return op.apply(this,arguments)};
 load();setInterval(tick,1500);draw();
+})();
+</script>
+
+<script>
+/* ===== Reference image for Reissue / Refund / Void entries ===== */
+(function(){
+  var MAX=3, CAP=650000; // max images per entry; max total characters of stored image data (keeps each entry well under the 1 MB cloud-document limit)
+  var imgs=[];
+  function $(id){return document.getElementById(id)}
+  function applies(t){return t==='Reissue'||t==='Refund'||t==='Void'}
+  function hint(msg,err){var h=$('refimg-hint');if(!h)return;h.textContent=msg||'';h.classList.toggle('ptc-field-hint-error',!!err)}
+  function total(){return imgs.reduce(function(n,d){return n+d.length},0)}
+  function draw(){
+    var box=$('refimg-thumbs');if(!box)return;box.innerHTML='';
+    imgs.forEach(function(d,i){
+      var w=document.createElement('div');w.className='ptc-refimg-th';
+      var im=document.createElement('img');im.src=d;im.alt='Reference image '+(i+1);im.title='Click to enlarge';
+      im.addEventListener('click',function(){view(imgs,i)});
+      var b=document.createElement('button');b.type='button';b.textContent='×';b.title='Remove';b.setAttribute('aria-label','Remove image');
+      b.addEventListener('click',function(){imgs.splice(i,1);draw();hint('')});
+      w.appendChild(im);w.appendChild(b);box.appendChild(w);
+    });
+  }
+  function shrink(file,dim,q){
+    return new Promise(function(ok,no){
+      var r=new FileReader();r.onerror=no;
+      r.onload=function(){
+        var im=new Image();im.onerror=no;
+        im.onload=function(){
+          var sc=Math.min(1,dim/Math.max(im.width,im.height)),c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+          var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+          ok(c.toDataURL('image/jpeg',q));
+        };
+        im.src=r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  async function add(files){
+    var list=Array.prototype.filter.call(files||[],function(f){return f&&/^image\//.test(f.type)});
+    if(!list.length){hint('Please choose an image file.',true);return}
+    for(var k=0;k<list.length;k++){
+      if(imgs.length>=MAX){hint('Maximum '+MAX+' images per entry.',true);break}
+      try{
+        var d=await shrink(list[k],1100,.68);
+        if(total()+d.length>CAP) d=await shrink(list[k],800,.5);
+        if(total()+d.length>CAP){hint('Images are too large together — remove one or use a smaller screenshot.',true);break}
+        imgs.push(d);hint('');
+      }catch(e){hint('Could not read that image.',true)}
+    }
+    draw();
+  }
+  function view(arr,i){
+    var old=$('refimg-lightbox');if(old)old.remove();
+    var n=arr.length,box=document.createElement('div');box.id='refimg-lightbox';
+    box.innerHTML='<img alt="Reference image"><div class="rl-bar"><button type="button" data-k="p">‹ Prev</button><span></span><button type="button" data-k="n">Next ›</button><button type="button" data-k="x">Close ✕</button></div>';
+    var im=box.querySelector('img'),sp=box.querySelector('span');
+    function show(){im.src=arr[i];sp.textContent=(i+1)+' / '+n;box.querySelector('[data-k=p]').style.display=box.querySelector('[data-k=n]').style.display=n>1?'':'none'}
+    function close(){box.remove();document.removeEventListener('keydown',key)}
+    function key(e){if(e.key==='Escape')close();else if(e.key==='ArrowLeft'&&n>1){i=(i+n-1)%n;show()}else if(e.key==='ArrowRight'&&n>1){i=(i+1)%n;show()}}
+    box.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');
+      if(k==='p'){i=(i+n-1)%n;show()}else if(k==='n'){i=(i+1)%n;show()}else if(k==='x'||e.target===box)close()});
+    document.addEventListener('keydown',key);document.body.appendChild(box);show();
+  }
+  function init(){
+    var drop=$('refimg-drop'),inp=$('refimg-input');if(!drop||!inp)return;
+    drop.addEventListener('click',function(){inp.click()});
+    drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+    inp.addEventListener('change',function(){add(inp.files);inp.value=''});
+    ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+    ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
+    drop.addEventListener('drop',function(e){add(e.dataTransfer&&e.dataTransfer.files)});
+    // paste a screenshot anywhere while the box is visible (ordinary text paste is untouched)
+    document.addEventListener('paste',function(e){
+      var w=$('refimg-wrap');if(!w||w.style.display==='none')return;
+      var items=(e.clipboardData&&e.clipboardData.items)||[],fs=[];
+      for(var i=0;i<items.length;i++){if(items[i].kind==='file'&&/^image\//.test(items[i].type)){var f=items[i].getAsFile();if(f)fs.push(f)}}
+      if(fs.length){e.preventDefault();add(fs)}
+    });
+    // thumbnail chip in the Entries Log (Remarks column)
+    document.addEventListener('click',function(e){
+      var c=e.target.closest&&e.target.closest('.ptc-refimg-chip');if(!c)return;
+      var a=window.__ptcEntryImgs&&window.__ptcEntryImgs(c.getAttribute('data-ri'));
+      if(a&&a.length)view(a,0);
+    });
+  }
+  window.aeroRefImg={
+    get:function(type){return applies(type)?imgs.slice():[]},
+    set:function(a){imgs=Array.isArray(a)?a.filter(function(d){return typeof d==='string'&&d.indexOf('data:image/')===0}).slice(0,MAX):[];draw();hint('')},
+    reset:function(){imgs=[];draw();hint('')},
+    sync:function(type){var w=$('refimg-wrap');if(w)w.style.display=applies(type)?'':'none'},
+    view:view
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body></html>
