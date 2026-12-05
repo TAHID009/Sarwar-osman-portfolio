@@ -11960,7 +11960,28 @@ A.onChange(A.fillForm);
   function dueColor(st){ return ({ overdue:'#B42318', today:'#C2410C', soon:'#B7791F', pending:'#2563EB', paid:'#16875A' })[st] || '#2563EB'; }
   window.aeroData = { entries:function(){ return entries; }, employment:function(){ return empList(); }, sales:function(){ return salesEntries.concat(selfSalesList()); },
     pending:function(){ return entries.filter(function(e){ return lbStatus(e)[0] === 'Pending Adj.'; }); },
-    dueInfo:dueInfo, dueList:dueList, dueLabel:dueLabel, dueColor:dueColor, editEntry:function(i){ startEdit(i); }, editSale:function(i){ startSaleEdit(i); }, salesCount:function(){ return salesEntries.length; },
+    dueInfo:dueInfo, dueList:dueList, dueLabel:dueLabel, dueColor:dueColor, editEntry:function(i){ startEdit(i); },
+    /* Payments & Refunds desk: patch one saved entry (same save + cloud path as the existing quick toggles) */
+    updateEntry:function(i, patch){
+      const e = entries[i]; if(!e || !patch) return false;
+      Object.keys(patch).forEach(function(k){ e[k] = patch[k]; });
+      e.editedAt = new Date().toISOString();
+      if(isCloudConnected() && e._id){
+        cloudDb.collection(CLOUD_COLLECTION).doc(e._id).set(trimForCloud(e))
+          .then(() => toast('Updated — synced to the cloud'))
+          .catch(err => { console.error(err); toast('Cloud update failed — check your connection.'); });
+      } else { persist(); writeToConnectedFile(); toast('Updated'); }
+      render(); return true; },
+    rawSales:function(){ return salesEntries; },
+    updateSale:function(i, patch){
+      const x = salesEntries[i]; if(!x || !patch) return false;
+      Object.keys(patch).forEach(function(k){ x[k] = patch[k]; });
+      if(isCloudConnected() && x._id){
+        cloudDb.collection(SALES_COLLECTION).doc(x._id).set(trimForCloud(x))
+          .then(() => toast('Updated — synced to the cloud'))
+          .catch(err => { console.error(err); toast('Cloud update failed — check your connection.'); });
+      } else { persistSales(); toast('Updated'); }
+      renderSales(); return true; }, editSale:function(i){ startSaleEdit(i); }, salesCount:function(){ return salesEntries.length; },
     build:buildWorkbook, earn:entryEarnings,
     setBookingCancelled:function(i, flag){
       const e = entries[i]; if(!e || e.txn !== 'Booking') return false;
@@ -13623,11 +13644,147 @@ function lbkTimeline(f,limit){if(!f.length)return EMPTY;
 function lbkCopy(b){var t=b.dataset.pnr||'',ok=function(){b.innerHTML='\u2713';b.classList.add('ok');setTimeout(function(){b.innerHTML=LBK_CP;b.classList.remove('ok')},1200)};
  var fb=function(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove();ok()};
  try{navigator.clipboard.writeText(t).then(ok,fb)}catch(x){fb()}}
+
+/* ===== Payments & Refunds desk (dashboard card) — due tickets, partial payments and refunds in one place.
+   Reads existing records only; every update goes through aeroData.updateEntry / updateSale. ===== */
+var PR={open:'',q:''};
+function prN(v){return parseFloat(v)||0}
+function prM(n){n=prN(n);return 'BDT '+n.toLocaleString('en-US',{maximumFractionDigits:2})}
+function prState(ds){if(!ds)return{k:'pending',d:null};var t=new Date(),a=new Date(t.getFullYear(),t.getMonth(),t.getDate()),b=new Date(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10)),d=Math.round((b-a)/864e5);return{k:d<0?'overdue':d===0?'today':d<=2?'soon':'pending',d:d}}
+var PRC={overdue:'#B42318',today:'#C2410C',soon:'#B7791F',pending:'#2563EB'};
+function prLbl(st,ds){return st.k==='overdue'?'Overdue '+Math.abs(st.d)+'d':st.k==='today'?'Due today':st.k==='soon'?'Due in '+st.d+'d':(ds?'Due '+ds:'Due date not set')}
+function prDueItems(){var out=[];
+ (D().dueList?D().dueList():[]).forEach(function(r){if(!coOk(r.e))return;out.push({src:'t',i:r.i,e:r.e,amt:prN(r.e.dueAmount),date:r.e.dueDate||'',st:prState(r.e.dueDate),who:r.e.pname||'—',pnr:r.e.pnrGds||'',tkt:r.e.newTkt||''})});
+ var rs=D().rawSales?D().rawSales():[];
+ rs.forEach(function(x,i){if((x.status==='DUE'||x.status==='PARTIAL')&&prN(x.due)>0)out.push({src:'s',i:i,e:x,amt:prN(x.due),date:x.dueDate||'',st:prState(x.dueDate),who:x.pname||'—',pnr:x.pnrGds||'',tkt:x.tkt||''})});
+ var o={overdue:0,today:1,soon:2,pending:3};
+ out.sort(function(a,b){return o[a.st.k]-o[b.st.k]||(a.date||'9999').localeCompare(b.date||'9999')});return out}
+function prRefItems(){var out=[];E().forEach(function(e,i){if(e.txn!=='Refund'||!coOk(e))return;var st=status(e);out.push({i:i,e:e,st:st,who:e.pname||'—',pnr:e.pnrGds||'',tkt:e.oldTkt||e.newTkt||''})});return out}
+function prData(){var due=prDueItems(),ref=prRefItems();
+ return{due:due,over:due.filter(function(x){return x.st.k==='overdue'}),
+  rpend:ref.filter(function(x){return x.st==='Refund Pending'}),radj:ref.filter(function(x){return x.st==='Pending Adj.'}),rdone:ref.filter(function(x){return x.st==='Refunded'})}}
+function prSum(l,f){return l.reduce(function(a,x){return a+prN(f(x))},0)}
+function prTile(k,label,n,sub,c){return'<button type="button" class="pr-t'+(PR.open===k?' on':'')+'" style="--c:'+c+'" data-pr="tile" data-k="'+k+'" aria-pressed="'+(PR.open===k)+'"><span>'+label+'</span><b>'+n+'</b><small>'+sub+'</small></button>'}
+function prRows(d){var q=PR.q.trim().toUpperCase(),k=PR.open,h='',l;
+ if(k==='due'||k==='over'){l=k==='over'?d.over:d.due;
+  l=l.filter(function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline].join(' ').toUpperCase().indexOf(q)>=0});
+  if(!l.length)return'<div class="pr-none">No payment dues'+(q?' match this search':'')+'.</div>';
+  return l.map(function(x){return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="'+x.src+'" data-i="'+x.i+'"><span class="pr-who"><b>'+esc(x.who)+'</b><small><span class="mono">'+esc(x.pnr||'—')+'</span>'+(x.tkt?' · TKT '+esc(String(x.tkt).split(',')[0])+(String(x.tkt).split(',').length>1?' +'+(String(x.tkt).split(',').length-1):''):'')+(x.src==='s'?' · Revenue Desk':'')+'</small></span><span class="pr-st" style="--c:'+PRC[x.st.k]+'">'+esc(prLbl(x.st,x.date))+'</span><span class="pr-amt">'+prM(x.amt)+'</span><span class="pr-go">Details ›</span></div>'}).join('')}
+ l=k==='rpend'?d.rpend:k==='radj'?d.radj:d.rdone;
+ l=l.filter(function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline].join(' ').toUpperCase().indexOf(q)>=0});
+ if(!l.length)return'<div class="pr-none">No refunds in this list'+(q?' match this search':'')+'.</div>';
+ return l.map(function(x){var c=x.st==='Refunded'?'#16875A':'#C2410C';return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="r" data-i="'+x.i+'"><span class="pr-who"><b>'+esc(x.who)+'</b><small><span class="mono">'+esc(x.pnr||'—')+'</span>'+(x.tkt?' · TKT '+esc(String(x.tkt).split(',')[0]):'')+(x.e.date?' · '+esc(x.e.date):'')+'</small></span><span class="pr-st" style="--c:'+c+'">'+(x.st==='Refund Pending'?'Awaiting airline':x.st==='Pending Adj.'?'Adjustment due':'Completed')+'</span><span class="pr-amt">'+prM(x.e.refundCharge)+'</span><span class="pr-go">Details ›</span></div>'}).join('')}
+function prCard(){var d=prData(),T={due:'Payments due',over:'Overdue',rpend:'Refunds awaiting airline',radj:'Refund adjustments due',rdone:'Refunds completed'};
+ var tiles=prTile('due',T.due,d.due.length,prM(prSum(d.due,function(x){return x.amt}))+' to collect','#C2410C')
+  +prTile('over',T.over,d.over.length,d.over.length?prM(prSum(d.over,function(x){return x.amt}))+' late':'Nothing late',d.over.length?'#B42318':'#16875A')
+  +prTile('rpend',T.rpend,d.rpend.length,prM(prSum(d.rpend,function(x){return x.e.airlineRefund}))+' expected','#B7791F')
+  +prTile('radj',T.radj,d.radj.length,prM(prSum(d.radj,function(x){return x.e.refundCharge}))+' to give client','#7C3AED')
+  +prTile('rdone',T.rdone,d.rdone.length,prM(prSum(d.rdone,function(x){return x.e.refundCharge}))+' refunded','#16875A');
+ var list=PR.open?'<div class="pr-list"><div class="pr-lh"><b>'+T[PR.open]+'</b><input type="search" id="pr-q" placeholder="Find by PNR, ticket no. or passenger…" value="'+esc(PR.q)+'" aria-label="Search this list"><button type="button" data-pr="close">Close list</button></div><div class="pr-rows">'+prRows(d)+'</div></div>':'<div class="pr-hint">Click a box to see the PNRs / tickets behind it, then open one to update payment or refund.</div>';
+ return'<div class="wr-card pr-card" id="pr-card"><h3>Payments &amp; Refunds</h3>'+'<div class="pr-tiles">'+tiles+'</div>'+list+'</div>'}
+/* ---- detail + update modal ---- */
+function prClose(){var m=document.getElementById('pr-back');if(m)m.remove()}
+function prRef(){try{renderAll()}catch(x){try{renderDash()}catch(y){}}}
+function prF(l,v){return v===''||v==null?'':'<div><span>'+l+'</span><b>'+(typeof v==='number'?prM(v):esc(v))+'</b></div>'}
+function prOpen(src,i){var e,body,title,foot='';prClose();
+ if(src==='r'){e=E()[i];if(!e)return;var st=status(e);title='Refund Details';
+  body='<div class="wr-ids"><div><span>PNR</span><b class="mono" style="font-size:16px">'+esc(e.pnrGds||'—')+'</b></div><div><span>Airline PNR</span><b class="mono">'+esc(e.pnrAirline||'—')+'</b></div><div><span>Status</span>'+pill(st==='Refund Pending'?'Awaiting airline':st==='Pending Adj.'?'Adjustment due':'Completed',st==='Refunded'?'#16875A':'#C2410C')+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Refund summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Ticket(s)',e.oldTkt||e.newTkt||'')+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF('Refund type',e.refundType||'')+prF('Refundable fare',prN(e.refundableFare))+prF('Refundable tax',prN(e.refundableTax))+prF('Airline charge',prN(e.airlineCharge))+prF('Airline refund',prN(e.airlineRefund))+prF('Service charge',prN(e.svc))+prF('Client refund',prN(e.refundCharge))+prF('Entry date',e.date||'')+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Update refund</h3><div class="pr-form">'
+   +'<label>Airline refund status<select id="pr-rs"><option value="PENDING"'+(e.refundStatus==='PENDING'?' selected':'')+'>Pending — awaiting airline</option><option value="REFUNDED"'+(e.refundStatus!=='PENDING'?' selected':'')+'>Refunded — airline paid</option></select></label>'
+   +'<label>Refund / adjustment given to client<select id="pr-ag"><option value="NO"'+(e.adjustmentGiven!=='YES'?' selected':'')+'>No — not given yet</option><option value="YES"'+(e.adjustmentGiven==='YES'?' selected':'')+'>Yes — given</option></select></label>'
+   +'<label>Amount given to client<input type="number" id="pr-aa" step="0.01" min="0" value="'+esc(e.adjustmentAmount!==''&&e.adjustmentAmount!=null?e.adjustmentAmount:(prN(e.refundCharge)||''))+'"></label></div>'
+   +'<div class="pr-act"><button type="button" class="pr-pri" data-pr="saveref" data-i="'+i+'">Save refund update</button><button type="button" data-pr="edit" data-src="r" data-i="'+i+'">Open full edit form</button></div><div class="pr-msg" id="pr-msg"></div></div>';
+ } else {
+  var t=src==='t';e=t?E()[i]:(D().rawSales()||[])[i];if(!e)return;title='Payment Details';
+  var basis=t?((e.totalPayable!==undefined&&e.totalPayable!=='')?prN(e.totalPayable):prN(e.totalFare)):prN(e.price),
+      due=t?prN(e.dueAmount):prN(e.due),paid=t?(e.payStatus==='FULL_DUE'?0:prN(e.paidAmount)):prN(e.paid),
+      ds=e.dueDate||'',stt=prState(ds),tk=t?(e.newTkt||''):(e.tkt||'');
+  body='<div class="wr-ids"><div><span>PNR</span><b class="mono" style="font-size:16px">'+esc(e.pnrGds||'—')+'</b></div><div><span>Airline PNR</span><b class="mono">'+esc(e.pnrAirline||'—')+'</b></div><div><span>Payment</span>'+pill(t?(e.payStatus==='FULL_DUE'?'Full due':'Partial payment'):(e.status==='DUE'?'Full due':'Partial payment'),'#C2410C')+'</div><div><span>Due date</span>'+pill(prLbl(stt,ds),PRC[stt.k])+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Payment summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Ticket(s)',tk)+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF(t?'Payable fare':'Selling price',basis)+prF('Received so far',paid)+'<div><span><b>Due balance</b></span><b style="color:#B42318">'+prM(due)+'</b></div>'+prF('Due date',ds)+prF('Payment reference',t?(e.dueRef||''):'')+(!t?prF('Responsible',e.responsible||''):'')+prF('Entry date',e.date||'')+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Update payment</h3><div class="pr-form">'
+   +'<label>Amount received now<input type="number" id="pr-amt" step="0.01" min="0" max="'+due+'" placeholder="max '+due+'"></label>'
+   +'<label>Payment reference (optional)<input type="text" id="pr-ref" value="'+esc(t?(e.dueRef||''):'')+'" placeholder="bKash / bank / receipt no."></label>'
+   +'<label>Next due date<input type="date" id="pr-dd" value="'+esc(ds)+'"></label></div>'
+   +'<div class="pr-act"><button type="button" class="pr-pri" data-pr="pay" data-src="'+src+'" data-i="'+i+'">Record payment</button><button type="button" class="pr-ok" data-pr="full" data-src="'+src+'" data-i="'+i+'">Mark fully received</button><button type="button" data-pr="meta" data-src="'+src+'" data-i="'+i+'">Save due date / reference</button><button type="button" data-pr="edit" data-src="'+src+'" data-i="'+i+'">Open full edit form</button></div><div class="pr-msg" id="pr-msg"></div></div>';
+ }
+ var b=document.createElement('div');b.id='pr-back';b.className='wr-back wr';
+ b.innerHTML='<div class="wr-detail" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="wr-dh"><div><button type="button" data-pr="mclose">← Back</button> <h3 style="display:inline;margin-left:10px">'+title+'</h3></div></div><div class="wr-db">'+body+'</div></div>';
+ document.body.appendChild(b)}
+function prMsg(t,bad){var m=document.getElementById('pr-msg');if(m){m.textContent=t;m.className='pr-msg'+(bad?' bad':' good')}}
+function prVal(id){var x=document.getElementById(id);return x?x.value:''}
+function prRound(n){return Math.round(n*100)/100}
+function prApply(src,i,patch){var ok=src==='s'?D().updateSale(i,patch):D().updateEntry(i,patch);if(ok){prClose();prRef()}return ok}
+function prPay(src,i,full){var t=src==='t',e=t?E()[i]:D().rawSales()[i];if(!e)return;
+ var basis=t?((e.totalPayable!==undefined&&e.totalPayable!=='')?prN(e.totalPayable):prN(e.totalFare)):prN(e.price),
+     due=t?prN(e.dueAmount):prN(e.due),paid=t?(e.payStatus==='FULL_DUE'?0:prN(e.paidAmount)):prN(e.paid),
+     amt=full?due:prN(prVal('pr-amt')),ref=prVal('pr-ref').trim(),dd=prVal('pr-dd');
+ if(!(amt>0))return prMsg('Enter the amount received now.',1);
+ if(amt>due+0.009)return prMsg('Amount is more than the due balance ('+prM(due)+').',1);
+ var nd=prRound(due-amt),np=prRound(paid+amt),done=nd<=0.009,patch;
+ if(t){patch=done?{paidAmount:basis,dueAmount:0,dueStatus:'PAID'}:{paidAmount:np,dueAmount:nd,payStatus:'PARTIAL',dueStatus:'PENDING',dueDate:dd||e.dueDate||''};if(ref)patch.dueRef=ref}
+ else{patch=done?{paid:basis,due:0,status:'PAID',dueDate:''}:{paid:np,due:nd,status:'PARTIAL',dueDate:dd||e.dueDate||''}}
+ prApply(src,i,patch)}
+function prMeta(src,i){var t=src==='t',dd=prVal('pr-dd'),ref=prVal('pr-ref').trim(),patch=t?{dueDate:dd,dueRef:ref}:{dueDate:dd};prApply(src,i,patch)}
+function prRefund(i){var e=E()[i];if(!e)return;var rs=prVal('pr-rs'),ag=prVal('pr-ag'),aa=prN(prVal('pr-aa'));
+ if(ag==='YES'&&rs==='PENDING')return prMsg('Mark the airline refund as Refunded before giving it to the client.',1);
+ if(ag==='YES'&&!(aa>0))return prMsg('Enter the amount given to the client.',1);
+ prApply('r',i,{refundStatus:rs,adjustmentGiven:ag,adjustmentAmount:ag==='YES'?aa:''})}
+function prEdit(src,i){prClose();if(src==='s'){try{var sb=document.querySelector('#ptc-nav .ptc-nav-btn[data-aero="sales"]');if(sb)sb.click();setTimeout(function(){D().editSale(i)},250)}catch(x){}}else{try{D().editEntry(i)}catch(x){}}}
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('[data-pr]');if(!a)return;var k=a.dataset.pr;
+ if(k==='tile'){PR.open=PR.open===a.dataset.k?'':a.dataset.k;PR.q='';prRef()}
+ else if(k==='close'){PR.open='';PR.q='';prRef()}
+ else if(k==='row')prOpen(a.dataset.src,+a.dataset.i);
+ else if(k==='mclose')prClose();
+ else if(k==='pay')prPay(a.dataset.src,+a.dataset.i,false);
+ else if(k==='full')prPay(a.dataset.src,+a.dataset.i,true);
+ else if(k==='meta')prMeta(a.dataset.src,+a.dataset.i);
+ else if(k==='saveref')prRefund(+a.dataset.i);
+ else if(k==='edit')prEdit(a.dataset.src,+a.dataset.i)});
+document.addEventListener('click',function(ev){if(ev.target.id==='pr-back')prClose()});
+document.addEventListener('keydown',function(ev){var t=ev.target;if(ev.key==='Escape'&&document.getElementById('pr-back')){prClose();return}
+ if((ev.key==='Enter'||ev.key===' ')&&t.classList&&t.classList.contains('pr-r')){ev.preventDefault();t.click()}});
+document.addEventListener('input',function(ev){if(ev.target.id==='pr-q'){PR.q=ev.target.value;var el=document.querySelector('#pr-card .pr-rows');if(el)el.innerHTML=prRows(prData())}});
+(function(){var st=document.createElement('style');st.textContent=`
+.pr-card h3{margin:0 0 10px}
+.pr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.pr-t{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,#DCE3EC);background:color-mix(in srgb,var(--c) 8%,#fff);border-left:4px solid var(--c)}
+.pr-t:hover,.pr-t.on{background:color-mix(in srgb,var(--c) 15%,#fff);box-shadow:0 2px 10px rgba(11,37,69,.10)}
+.pr-t:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.pr-t span{font-size:12px;font-weight:700;color:#3C5573}.pr-t b{font-size:26px;line-height:1.1;color:var(--c)}.pr-t small{font-size:11.5px;color:#667085}
+.pr-hint{margin-top:10px;font-size:12px;color:#667085}
+.pr-list{margin-top:12px;border:1px solid #DCE3EC;border-radius:12px;overflow:hidden}
+.pr-lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;background:#F1F4F9;border-bottom:1px solid #DCE3EC}
+.pr-lh b{font-size:13.5px}.pr-lh input{flex:1;min-width:160px;padding:6px 10px;border:1px solid #DCE3EC;border-radius:8px;font:inherit;font-size:13px}
+.pr-lh button{border:1px solid #DCE3EC;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.pr-rows{max-height:340px;overflow:auto}
+.pr-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid #EEF2F7;cursor:pointer}
+.pr-r:first-child{border-top:0}.pr-r:hover{background:#F6F9FC}.pr-r:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
+.pr-who{min-width:0}.pr-who b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr-who small{font-size:12px;color:#667085}
+.pr-st{font-size:11.5px;font-weight:700;color:#fff;background:var(--c);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pr-amt{font-weight:800;font-family:'IBM Plex Mono',monospace;font-size:13px;white-space:nowrap}.pr-go{font-size:12px;color:#2563EB;font-weight:600}
+.pr-none{padding:16px;text-align:center;color:#667085;font-size:13px}
+@media(max-width:640px){.pr-r{grid-template-columns:minmax(0,1fr) auto}.pr-go{display:none}.pr-st{justify-self:start}}
+#pr-back{z-index:5700}
+.pr-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pr-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#3C5573}
+.pr-form input,.pr-form select{padding:8px 10px;border:1px solid #DCE3EC;border-radius:8px;font:inherit;font-size:13.5px;background:#fff;color:#0B2545}
+.pr-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pr-act button{border:1px solid #DCE3EC;background:#fff;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;color:#0B2545}
+.pr-act .pr-pri{background:#0E6E73;border-color:#0E6E73;color:#fff}.pr-act .pr-ok{background:#1E7A46;border-color:#1E7A46;color:#fff}
+.pr-msg{min-height:18px;margin-top:8px;font-size:12.5px;font-weight:600}.pr-msg.bad{color:#B42318}.pr-msg.good{color:#16875A}
+html[data-theme="dark"] .pr-t{background:color-mix(in srgb,var(--c) 14%,var(--card,#162033));border-color:color-mix(in srgb,var(--c) 40%,#2a3a52)}
+html[data-theme="dark"] .pr-t span{color:#B7C4D6}html[data-theme="dark"] .pr-t small,html[data-theme="dark"] .pr-hint,html[data-theme="dark"] .pr-who small,html[data-theme="dark"] .pr-none{color:#93A4BA}
+html[data-theme="dark"] .pr-list,html[data-theme="dark"] .pr-lh{border-color:#2a3a52}html[data-theme="dark"] .pr-lh{background:#1a2740}
+html[data-theme="dark"] .pr-lh input,html[data-theme="dark"] .pr-lh button,html[data-theme="dark"] .pr-form input,html[data-theme="dark"] .pr-form select,html[data-theme="dark"] .pr-act button{background:#101a2c;color:#E6EDF7;border-color:#2a3a52}
+html[data-theme="dark"] .pr-act .pr-pri{background:#0E6E73;color:#fff}html[data-theme="dark"] .pr-act .pr-ok{background:#1E7A46;color:#fff}
+html[data-theme="dark"] .pr-r{border-color:#22314a}html[data-theme="dark"] .pr-r:hover{background:#1a2740}html[data-theme="dark"] .pr-form label{color:#B7C4D6}`;
+document.head.appendChild(st)})();
 function renderDash(partial){var s=span(),l=rows(s),ps=prevSpan(),pl=ps?rows(ps):null;
  if(partial==='table'){var tb=dash.querySelector('#wr-rec');if(tb){tb.innerHTML=recentBlock(l);return}}
  var filters='<div class="wr-filters"><label class="wr-sq">'+lui('search',17)+'<input id="wr-q" type="search" placeholder="Search PNR, ticket number or passenger..." value="'+esc(DS.q)+'" aria-label="Search records"></label><select data-act="type" aria-label="Type"><option value="">All types</option>'+TY.map(function(t){return'<option'+(DS.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select><select data-act="st" aria-label="Status"><option value="">All status</option>'+Object.keys(SC).map(function(t){return'<option'+(DS.st===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div><div id="wr-rec">'+recentBlock(l)+'</div>';
  dash.innerHTML='<div class="wr-top"><div><h2>Work Record &amp; Performance</h2><p class="wr-sub">'+esc(coLabel())+' · <b>'+esc(periodLabel())+'</b></p></div><div class="wr-ctl">'+coSelect()+rangeCtl()+'<div class="wr-split"><button type="button" class="wr-btn" data-act="new">+ New Record</button><button type="button" class="wr-btn wr-split-c" data-split="1" aria-haspopup="true" aria-expanded="false" title="Choose entry type">\u25be</button><div class="wr-split-m" hidden>'+qeItems()+'</div></div></div></div>'
-  +kpis(l,pl,'wr')+'<div class="wr-grid dg"><div class="wr-card wr-log"><div class="lbk-head"><h3><span class="h-ic" style="--c:#172B4D">'+lui('clip',19)+'</span>Transaction Log</h3><div class="lbk-tools"><div class="lbk-seg" role="group" aria-label="Log Book view"><button type="button" data-act="lbview" data-v="timeline" class="'+(DS.view==='table'?'':'on')+'">Timeline</button><button type="button" data-act="lbview" data-v="table" class="'+(DS.view==='table'?'on':'')+'">Table</button></div><button type="button" class="lbk-all" data-act="lbfull" title="Open every record in Log Book">'+lui('clip',15)+'Records</button></div></div>'+filters+'</div><div class="wr-side">'+actOv(l)+wrSide(l)+'</div><div class="wr-cmp">'+wrSide(l,'cmp')+'</div></div>'}
+  +kpis(l,pl,'wr')+prCard()+'<div class="wr-grid dg"><div class="wr-card wr-log"><div class="lbk-head"><h3><span class="h-ic" style="--c:#172B4D">'+lui('clip',19)+'</span>Transaction Log</h3><div class="lbk-tools"><div class="lbk-seg" role="group" aria-label="Log Book view"><button type="button" data-act="lbview" data-v="timeline" class="'+(DS.view==='table'?'':'on')+'">Timeline</button><button type="button" data-act="lbview" data-v="table" class="'+(DS.view==='table'?'on':'')+'">Table</button></div><button type="button" class="lbk-all" data-act="lbfull" title="Open every record in Log Book">'+lui('clip',15)+'Records</button></div></div>'+filters+'</div><div class="wr-side">'+actOv(l)+wrSide(l)+'</div><div class="wr-cmp">'+wrSide(l,'cmp')+'</div></div>'}
 /* ---- New Record modal ---- */
 var bd=document.createElement('div');bd.id='wr-backdrop';root.appendChild(bd);
 var bar=document.createElement('div');bar.className='wr-form-bar';bar.innerHTML='<div><b id="wr-form-title">New Work Record</b><span>Pick a type, then fill in the details</span></div><button type="button" id="wr-form-x" aria-label="Close form">×</button>';card.insertBefore(bar,card.firstChild);
