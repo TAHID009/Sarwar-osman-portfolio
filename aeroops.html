@@ -13664,24 +13664,26 @@ function prData(){var due=prDueItems(),ref=prRefItems();
  return{due:due,over:due.filter(function(x){return x.st.k==='overdue'}),
   rpend:ref.filter(function(x){return x.st==='Refund Pending'}),radj:ref.filter(function(x){return x.st==='Pending Adj.'}),rdone:ref.filter(function(x){return x.st==='Refunded'})}}
 function prSum(l,f){return l.reduce(function(a,x){return a+prN(f(x))},0)}
-function prTile(k,label,n,sub,c){return'<button type="button" class="pr-t'+(PR.open===k?' on':'')+'" style="--c:'+c+'" data-pr="tile" data-k="'+k+'" aria-pressed="'+(PR.open===k)+'"><span>'+label+'</span><b>'+n+'</b><small>'+sub+'</small></button>'}
-function prRows(d){var q=PR.q.trim().toUpperCase(),k=PR.open,h='',l;
- if(k==='due'||k==='over'){l=k==='over'?d.over:d.due;
-  l=l.filter(function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline].join(' ').toUpperCase().indexOf(q)>=0});
-  if(!l.length)return'<div class="pr-none">No payment dues'+(q?' match this search':'')+'.</div>';
-  return l.map(function(x){return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="'+x.src+'" data-i="'+x.i+'"><span class="pr-who"><b>'+esc(x.who)+'</b><small><span class="mono">'+esc(x.pnr||'—')+'</span>'+(x.tkt?' · TKT '+esc(String(x.tkt).split(',')[0])+(String(x.tkt).split(',').length>1?' +'+(String(x.tkt).split(',').length-1):''):'')+(x.src==='s'?' · Revenue Desk':'')+'</small></span><span class="pr-st" style="--c:'+PRC[x.st.k]+'">'+esc(prLbl(x.st,x.date))+'</span><span class="pr-amt">'+prM(x.amt)+'</span><span class="pr-go">Details ›</span></div>'}).join('')}
- l=k==='rpend'?d.rpend:k==='radj'?d.radj:d.rdone;
- l=l.filter(function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline].join(' ').toUpperCase().indexOf(q)>=0});
- if(!l.length)return'<div class="pr-none">No refunds in this list'+(q?' match this search':'')+'.</div>';
- return l.map(function(x){var c=x.st==='Refunded'?'#16875A':'#C2410C';return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="r" data-i="'+x.i+'"><span class="pr-who"><b>'+esc(x.who)+'</b><small><span class="mono">'+esc(x.pnr||'—')+'</span>'+(x.tkt?' · TKT '+esc(String(x.tkt).split(',')[0]):'')+(x.e.date?' · '+esc(x.e.date):'')+'</small></span><span class="pr-st" style="--c:'+c+'">'+(x.st==='Refund Pending'?'Awaiting airline':x.st==='Pending Adj.'?'Adjustment due':'Completed')+'</span><span class="pr-amt">'+prM(x.e.refundCharge)+'</span><span class="pr-go">Details ›</span></div>'}).join('')}
-function prCard(){var d=prData(),T={due:'Payments due',over:'Overdue',rpend:'Refunds awaiting airline',radj:'Refund adjustments due',rdone:'Refunds completed'};
- var tiles=prTile('due',T.due,d.due.length,prM(prSum(d.due,function(x){return x.amt}))+' to collect','#C2410C')
-  +prTile('over',T.over,d.over.length,d.over.length?prM(prSum(d.over,function(x){return x.amt}))+' late':'Nothing late',d.over.length?'#B42318':'#16875A')
-  +prTile('rpend',T.rpend,d.rpend.length,prM(prSum(d.rpend,function(x){return x.e.airlineRefund}))+' expected','#B7791F')
-  +prTile('radj',T.radj,d.radj.length,prM(prSum(d.radj,function(x){return x.e.refundCharge}))+' to give client','#7C3AED')
+function prTile(k,label,n,sub,c){var z=!n;return'<button type="button" class="pr-t'+(PR.open===k?' on':'')+(z?' zero':'')+'" style="--c:'+c+'" data-pr="tile" data-k="'+k+'" aria-pressed="'+(PR.open===k)+'"><span class="pr-tl"><i></i>'+label+'</span><b>'+n+'</b><small>'+sub+'</small></button>'}
+function prChip(t,c){return'<span class="pr-st" style="--c:'+c+'">'+esc(t)+'</span>'}
+function prFirst(v){var a=String(v||'').split(',');return a[0].trim()?'TKT '+esc(a[0].trim())+(a.length>1?' +'+(a.length-1):''):''}
+function prRow(src,i,who,pnr,tkt,extra,chip,amt){var meta=['<span class="mono">'+esc(pnr||'—')+'</span>'];var t=prFirst(tkt);if(t)meta.push(t);if(extra)meta.push(extra);
+ return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="'+src+'" data-i="'+i+'"><span class="pr-who"><b>'+esc(who)+'</b><small>'+meta.join(' · ')+'</small></span><span class="pr-side"><span class="pr-amt">'+prM(amt)+'</span>'+chip+'</span><span class="pr-chev" aria-hidden="true">›</span></div>'}
+function prRows(d){var q=PR.q.trim().toUpperCase(),k=PR.open,l,hit=function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline].join(' ').toUpperCase().indexOf(q)>=0};
+ if(k==='due'||k==='over'){l=(k==='over'?d.over:d.due).filter(hit);
+  if(!l.length)return'<div class="pr-none">'+(q?'No payment dues match this search.':'No payment dues. All collected.')+'</div>';
+  return l.map(function(x){return prRow(x.src,x.i,x.who,x.pnr,x.tkt,x.src==='s'?'Revenue Desk':'',prChip(prLbl(x.st,x.date),PRC[x.st.k]),x.amt)}).join('')}
+ l=(k==='rpend'?d.rpend:k==='radj'?d.radj:d.rdone).filter(hit);
+ if(!l.length)return'<div class="pr-none">'+(q?'No refunds match this search.':'Nothing here right now.')+'</div>';
+ return l.map(function(x){var c=x.st==='Refunded'?'#16875A':x.st==='Pending Adj.'?'#7C3AED':'#B7791F';return prRow('r',x.i,x.who,x.pnr,x.tkt,x.e.date?esc(x.e.date):'',prChip(x.st==='Refund Pending'?'Awaiting airline':x.st==='Pending Adj.'?'Adjustment due':'Completed',c),x.e.refundCharge)}).join('')}
+function prCard(){var d=prData(),T={due:'Payments due',over:'Overdue',rpend:'Awaiting airline',radj:'Adjustment due',rdone:'Completed'},TT={due:'Payments due',over:'Overdue payments',rpend:'Refunds awaiting airline',radj:'Refund adjustments due',rdone:'Refunds completed'};
+ var pay=prTile('due',T.due,d.due.length,prM(prSum(d.due,function(x){return x.amt}))+' to collect','#C2410C')
+  +prTile('over',T.over,d.over.length,d.over.length?prM(prSum(d.over,function(x){return x.amt}))+' late':'None late','#B42318');
+ var ref=prTile('rpend',T.rpend,d.rpend.length,prM(prSum(d.rpend,function(x){return x.e.airlineRefund}))+' expected','#B7791F')
+  +prTile('radj',T.radj,d.radj.length,prM(prSum(d.radj,function(x){return x.e.refundCharge}))+' to client','#7C3AED')
   +prTile('rdone',T.rdone,d.rdone.length,prM(prSum(d.rdone,function(x){return x.e.refundCharge}))+' refunded','#16875A');
- var list=PR.open?'<div class="pr-list"><div class="pr-lh"><b>'+T[PR.open]+'</b><input type="search" id="pr-q" placeholder="Find by PNR, ticket no. or passenger…" value="'+esc(PR.q)+'" aria-label="Search this list"><button type="button" data-pr="close">Close list</button></div><div class="pr-rows">'+prRows(d)+'</div></div>':'<div class="pr-hint">Click a box to see the PNRs / tickets behind it, then open one to update payment or refund.</div>';
- return'<div class="wr-card pr-card" id="pr-card"><h3>Payments &amp; Refunds</h3>'+'<div class="pr-tiles">'+tiles+'</div>'+list+'</div>'}
+ var list=PR.open?'<div class="pr-list"><div class="pr-lh"><b>'+TT[PR.open]+'</b><input type="search" id="pr-q" placeholder="Search PNR, ticket or passenger" value="'+esc(PR.q)+'" aria-label="Search this list"><button type="button" data-pr="close">Close</button></div><div class="pr-rows">'+prRows(d)+'</div></div>':'';
+ return'<div class="wr-card pr-card" id="pr-card"><div class="pr-head"><h3>Payments &amp; Refunds</h3><p>Select a box to see the PNRs and tickets behind it.</p></div><div class="pr-groups"><div class="pr-g"><div class="pr-gl">Customer payments</div><div class="pr-tiles pr-t2">'+pay+'</div></div><div class="pr-g"><div class="pr-gl">Refunds</div><div class="pr-tiles pr-t3">'+ref+'</div></div></div>'+list+'</div>'}
 /* ---- detail + update modal ---- */
 function prClose(){var m=document.getElementById('pr-back');if(m)m.remove()}
 function prRef(){try{renderAll()}catch(x){try{renderDash()}catch(y){}}}
@@ -13733,6 +13735,7 @@ function prRefund(i){var e=E()[i];if(!e)return;var rs=prVal('pr-rs'),ag=prVal('p
 function prEdit(src,i){prClose();if(src==='s'){try{var sb=document.querySelector('#ptc-nav .ptc-nav-btn[data-aero="sales"]');if(sb)sb.click();setTimeout(function(){D().editSale(i)},250)}catch(x){}}else{try{D().editEntry(i)}catch(x){}}}
 document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('[data-pr]');if(!a)return;var k=a.dataset.pr;
  if(k==='tile'){PR.open=PR.open===a.dataset.k?'':a.dataset.k;PR.q='';prRef()}
+ else if(k==='show'){PR.open='due';PR.q='';prRef();var c=document.getElementById('pr-card');if(c)try{c.scrollIntoView({behavior:'smooth',block:'start'})}catch(x){}}
  else if(k==='close'){PR.open='';PR.q='';prRef()}
  else if(k==='row')prOpen(a.dataset.src,+a.dataset.i);
  else if(k==='mclose')prClose();
@@ -13746,25 +13749,41 @@ document.addEventListener('keydown',function(ev){var t=ev.target;if(ev.key==='Es
  if((ev.key==='Enter'||ev.key===' ')&&t.classList&&t.classList.contains('pr-r')){ev.preventDefault();t.click()}});
 document.addEventListener('input',function(ev){if(ev.target.id==='pr-q'){PR.q=ev.target.value;var el=document.querySelector('#pr-card .pr-rows');if(el)el.innerHTML=prRows(prData())}});
 (function(){var st=document.createElement('style');st.textContent=`
-.pr-card h3{margin:0 0 10px}
-.pr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.pr-t{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,#DCE3EC);background:color-mix(in srgb,var(--c) 8%,#fff);border-left:4px solid var(--c)}
-.pr-t:hover,.pr-t.on{background:color-mix(in srgb,var(--c) 15%,#fff);box-shadow:0 2px 10px rgba(11,37,69,.10)}
+.pr-card{padding:16px 18px !important}
+.pr-head h3{margin:0;font-size:15px;font-weight:700;letter-spacing:.1px}
+.pr-head p{margin:2px 0 12px;font-size:12px;color:#667085}
+.pr-groups{display:grid;grid-template-columns:2fr 3fr;gap:18px}
+.pr-gl{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#667085;margin:0 0 8px}
+.pr-tiles{display:grid;gap:10px}.pr-t2{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pr-t{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:12px;border:1px solid #E3E9F0;background:#fff;min-width:0;transition:border-color .15s,box-shadow .15s,background .15s}
+.pr-t:hover{border-color:color-mix(in srgb,var(--c) 45%,#E3E9F0);box-shadow:0 2px 8px rgba(11,37,69,.07)}
+.pr-t.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,#fff);box-shadow:0 0 0 1px var(--c) inset}
 .pr-t:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.pr-t span{font-size:12px;font-weight:700;color:#3C5573}.pr-t b{font-size:26px;line-height:1.1;color:var(--c)}.pr-t small{font-size:11.5px;color:#667085}
-.pr-hint{margin-top:10px;font-size:12px;color:#667085}
-.pr-list{margin-top:12px;border:1px solid #DCE3EC;border-radius:12px;overflow:hidden}
-.pr-lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;background:#F1F4F9;border-bottom:1px solid #DCE3EC}
-.pr-lh b{font-size:13.5px}.pr-lh input{flex:1;min-width:160px;padding:6px 10px;border:1px solid #DCE3EC;border-radius:8px;font:inherit;font-size:13px}
-.pr-lh button{border:1px solid #DCE3EC;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
-.pr-rows{max-height:340px;overflow:auto}
-.pr-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid #EEF2F7;cursor:pointer}
-.pr-r:first-child{border-top:0}.pr-r:hover{background:#F6F9FC}.pr-r:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
-.pr-who{min-width:0}.pr-who b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr-who small{font-size:12px;color:#667085}
-.pr-st{font-size:11.5px;font-weight:700;color:#fff;background:var(--c);padding:3px 9px;border-radius:999px;white-space:nowrap}
-.pr-amt{font-weight:800;font-family:'IBM Plex Mono',monospace;font-size:13px;white-space:nowrap}.pr-go{font-size:12px;color:#2563EB;font-weight:600}
-.pr-none{padding:16px;text-align:center;color:#667085;font-size:13px}
-@media(max-width:640px){.pr-r{grid-template-columns:minmax(0,1fr) auto}.pr-go{display:none}.pr-st{justify-self:start}}
+.pr-tl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#475467;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-tl i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.pr-t b{font-size:26px;line-height:1.15;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
+.pr-t small{font-size:11.5px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-t.zero b{color:#98A2B3}.pr-t.zero .pr-tl i{background:#CBD2DC}
+.pr-list{margin-top:14px;border:1px solid #E3E9F0;border-radius:12px;overflow:hidden;background:#fff}
+.pr-lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;background:#F7F9FC;border-bottom:1px solid #E3E9F0}
+.pr-lh b{font-size:13px;margin-right:auto}
+.pr-lh input{flex:1 1 200px;max-width:340px;padding:6px 10px;border:1px solid #DCE3EC;border-radius:8px;font:inherit;font-size:13px;background:#fff}
+.pr-lh button{border:1px solid #DCE3EC;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#344054}
+.pr-rows{max-height:360px;overflow:auto}
+.pr-r{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:14px;align-items:center;padding:11px 14px;border-top:1px solid #EEF2F7;cursor:pointer}
+.pr-r:first-child{border-top:0}.pr-r:hover{background:#F7F9FC}.pr-r:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
+.pr-who{min-width:0}.pr-who b{display:block;font-size:13.5px;font-weight:600;color:#101828;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-who small{display:block;margin-top:2px;font-size:12px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pr-amt{font-weight:700;font-size:13.5px;color:#101828;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-st{font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,var(--c) 13%,#fff);color:color-mix(in srgb,var(--c) 80%,#101828)}
+.pr-chev{color:#98A2B3;font-size:18px;line-height:1}
+.pr-none{padding:20px;text-align:center;color:#667085;font-size:13px}
+@media(max-width:900px){.pr-groups{grid-template-columns:1fr;gap:14px}}
+@media(max-width:480px){.pr-card{padding:14px !important}.pr-t3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pr-t{padding:9px 9px}.pr-t b{font-size:22px}.pr-tl{font-size:11px}.pr-t small{white-space:normal;font-size:10.5px}.pr-r{grid-template-columns:minmax(0,1fr) auto;gap:10px}.pr-chev{display:none}}
+@media(max-width:480px){.pr-tl{white-space:normal;align-items:flex-start;line-height:1.25;min-height:28px;font-size:10.5px;overflow-wrap:anywhere}.pr-tl i{margin-top:4px}.pr-lh b{flex:1}.pr-lh input{order:3;flex:1 1 100%;max-width:none}
+#wr-dash .wr-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#ptc-root #wr-dash .wr-k2{grid-template-columns:1fr !important;padding:10px 12px 26px !important;row-gap:2px}#ptc-root #wr-dash .wr-k2 i{display:none}#wr-dash .wr-k2 span{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;font-size:11.5px}}
+.pr-who b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #pr-back{z-index:5700}
 .pr-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .pr-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#3C5573}
@@ -13773,12 +13792,27 @@ document.addEventListener('input',function(ev){if(ev.target.id==='pr-q'){PR.q=ev
 .pr-act button{border:1px solid #DCE3EC;background:#fff;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;color:#0B2545}
 .pr-act .pr-pri{background:#0E6E73;border-color:#0E6E73;color:#fff}.pr-act .pr-ok{background:#1E7A46;border-color:#1E7A46;color:#fff}
 .pr-msg{min-height:18px;margin-top:8px;font-size:12.5px;font-weight:600}.pr-msg.bad{color:#B42318}.pr-msg.good{color:#16875A}
-html[data-theme="dark"] .pr-t{background:color-mix(in srgb,var(--c) 14%,var(--card,#162033));border-color:color-mix(in srgb,var(--c) 40%,#2a3a52)}
-html[data-theme="dark"] .pr-t span{color:#B7C4D6}html[data-theme="dark"] .pr-t small,html[data-theme="dark"] .pr-hint,html[data-theme="dark"] .pr-who small,html[data-theme="dark"] .pr-none{color:#93A4BA}
-html[data-theme="dark"] .pr-list,html[data-theme="dark"] .pr-lh{border-color:#2a3a52}html[data-theme="dark"] .pr-lh{background:#1a2740}
+/* due chip inside the log table: quieter than the type pill */
+.wr-pill.wr-pill-due{background:transparent !important;border:1px solid color-mix(in srgb,var(--c) 40%,#fff);font-size:11px !important;padding:1px 8px !important;margin-top:3px}
+/* amber follow-up banner: one calm summary line (the detailed list lives in Payments & Refunds) */
+#aero-due-banner{padding:10px 14px !important;margin-bottom:12px !important}
+#aero-due-banner h4{margin:0 !important}
+#aero-due-banner ul,#aero-due-banner > .dm{display:none !important}
+#aero-due-banner .due-review{margin-left:auto;padding:6px 16px;border-radius:10px;background:#0B2545;color:#fff;border:1px solid #0B2545;font-weight:600}
+/* page rhythm */
+#wr-dash .wr-top{margin-bottom:12px}#wr-dash .wr-sub{color:#667085}
+#wr-dash .wr-kpis{margin-bottom:12px}
+html[data-theme="dark"] .pr-head p,html[data-theme="dark"] .pr-gl,html[data-theme="dark"] .pr-t small,html[data-theme="dark"] .pr-who small,html[data-theme="dark"] .pr-none{color:#93A4BA}
+html[data-theme="dark"] .pr-t,html[data-theme="dark"] .pr-list{background:#101a2c;border-color:#2a3a52}
+html[data-theme="dark"] .pr-t.on{background:color-mix(in srgb,var(--c) 14%,#101a2c)}
+html[data-theme="dark"] .pr-tl{color:#B7C4D6}html[data-theme="dark"] .pr-t.zero b{color:#5d6f88}
+html[data-theme="dark"] .pr-lh{background:#1a2740;border-color:#2a3a52}
 html[data-theme="dark"] .pr-lh input,html[data-theme="dark"] .pr-lh button,html[data-theme="dark"] .pr-form input,html[data-theme="dark"] .pr-form select,html[data-theme="dark"] .pr-act button{background:#101a2c;color:#E6EDF7;border-color:#2a3a52}
 html[data-theme="dark"] .pr-act .pr-pri{background:#0E6E73;color:#fff}html[data-theme="dark"] .pr-act .pr-ok{background:#1E7A46;color:#fff}
-html[data-theme="dark"] .pr-r{border-color:#22314a}html[data-theme="dark"] .pr-r:hover{background:#1a2740}html[data-theme="dark"] .pr-form label{color:#B7C4D6}`;
+html[data-theme="dark"] .pr-who b,html[data-theme="dark"] .pr-amt{color:#E6EDF7}
+html[data-theme="dark"] .pr-st{background:color-mix(in srgb,var(--c) 22%,#101a2c);color:color-mix(in srgb,var(--c) 55%,#fff)}
+html[data-theme="dark"] .pr-r{border-color:#22314a}html[data-theme="dark"] .pr-r:hover{background:#1a2740}html[data-theme="dark"] .pr-form label{color:#B7C4D6}
+html[data-theme="dark"] #aero-due-banner .due-review{background:#E6EDF7;color:#0B2545;border-color:#E6EDF7}`;
 document.head.appendChild(st)})();
 function renderDash(partial){var s=span(),l=rows(s),ps=prevSpan(),pl=ps?rows(ps):null;
  if(partial==='table'){var tb=dash.querySelector('#wr-rec');if(tb){tb.innerHTML=recentBlock(l);return}}
@@ -13801,7 +13835,7 @@ var ready=false;setTimeout(function(){ready=true},800);
 var ospp=window.ptcSetPane;if(typeof ospp==='function')window.ptcSetPane=function(p){var r=ospp.apply(this,arguments);root.classList.remove('wr-intel-on');if(p==='entrydesk'&&ready&&!navFlag)openForm();syncVis();return r};
 /* ---- Record Details ---- */
 function closeDetail(){var d=$('wr-detail-back');if(d)d.remove()}
-function dueP(e){var d=D().dueInfo&&D().dueInfo(e);return d?' '+pill(D().dueLabel(d),D().dueColor(d.state)):''}
+function dueP(e){var d=D().dueInfo&&D().dueInfo(e);return d?' '+pill(D().dueLabel(d),D().dueColor(d.state)).replace('class="wr-pill"','class="wr-pill wr-pill-due"'):''}
 function dueRows(e){var d=D().dueInfo&&D().dueInfo(e);var ML={CASH:'Cash',BKASH:'bKash',NAGAD:'Nagad',ROCKET:'Rocket',BANK:'Bank Transfer',CARD:'Card',OTHER:'Other'};var m=(e.txn==='Ticketing'&&e.payMethod)?frow('Payment method',ML[e.payMethod]||e.payMethod)+frow('Method charge',num(e.payMethodCharge))+frow('Total payable (incl. charge)',num(e.totalPayable)):'';if(!d)return m;return frow('Payment',e.payStatus==='FULL_DUE'?'Full due':'Partial payment')+frow('Amount received',num(e.paidAmount))+frow('Due amount',num(e.dueAmount))+frow('Due payment date',e.dueDate?fmtD(e.dueDate):'')+frow('Payment reference',e.dueRef||'')+frow('Due status',d.state==='paid'?'Received':D().dueLabel(d))+m}
 function frow(l,v){return v===''||v===undefined||v===null?'':'<div><span>'+l+'</span><b>'+(typeof v==='number'?fm(v):esc(v))+'</b></div>'}
 function openDetail(i){var e=E()[i];if(!e)return;closeDetail();var st=status(e),n=names(e),t=tkts(e),m=Math.max(n.length,t.length),pr='';
@@ -15436,7 +15470,7 @@ render();
     var od=l.filter(function(x){return x.d.state==='overdue'}).length,tot=l.reduce(function(a,x){return a+x.d.amt},0);
     b.className=od?'bad':'';
     b.innerHTML='<h4><span class="due-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" x2="12" y1="6" y2="13"/><line x1="12" x2="12.01" y1="17.5" y2="17.5"/></svg></span><span class="due-t">Ticket payments need follow-up — '+l.length+' item'+(l.length>1?'s':'')+' : '+money(tot)+' to collect</span>'
-      +(window.Notification&&Notification.permission==='default'?' <button type="button" data-due="alerts">Enable device alerts</button>':'')+'</h4><ul>'
+      +(window.Notification&&Notification.permission==='default'?' <button type="button" data-due="alerts">Enable device alerts</button>':'')+' <button type="button" class="due-review" data-pr="show">Review dues</button></h4><ul>'
       +l.slice(0,5).map(function(x){var e=x.e;return'<li><span class="due-who"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><b>'+esc(pname(e))+'</b> <span class="dm">| PNR '+esc(e.pnrGds||'—')+(e.dueRef?' · '+esc(e.dueRef):'')+'</span></span>'
         +'<span><b>'+esc(D.dueLabel(x.d))+'</b> · '+money(x.d.amt)+' <button type="button" data-due="open" data-i="'+x.i+'">Open</button></span></li>'}).join('')+'</ul>'
       +(l.length>5?'<div class="dm" style="margin-top:6px">+ '+(l.length-5)+' more — see the Payment column in the records table.</div>':'');
