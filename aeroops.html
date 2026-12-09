@@ -3391,7 +3391,7 @@ html[data-theme="dark"] .apv-card,html[data-theme="dark"] .apv-v,html[data-theme
 .aimp-badge{display:inline-block;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700}.aimp-badge.ok{background:#DCEBFF;color:#1D4ED8}.aimp-badge.warn{background:#FFF1D6;color:#7A4E0A}
 .aimp-pay table{width:100%;border-collapse:collapse;font-size:12px}
 .aimp-pay th{background:#EFF3F9;text-align:left;padding:3px 8px;font-size:11.5px;color:#0F2742;border:1px solid #E1E8F1}.aimp-pay td{padding:3px 8px;border:1px solid #E1E8F1;color:#334155}
-.aimp-pill{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;border:1px solid #C9B6F2;background:#F5EEFF;color:#6B3FC4;font-size:11px;font-weight:700}
+.aimp-dd{width:100%;min-width:0;padding:3px 6px;border:1px solid #C9D3E3;border-radius:6px;font:inherit;font-size:12px;background:#fff}.aimp-dd.aimp-need{border-color:#E0A3A3;background:#FFF6F6}.aimp-pill{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;border:1px solid #C9B6F2;background:#F5EEFF;color:#6B3FC4;font-size:11px;font-weight:700}
 .aimp-fl{display:block;font-size:11.5px;font-weight:600;color:#475569;margin:0 0 6px}
 .aimp-fl select,.aimp-fl input{display:block;width:100%;margin-top:2px;height:26px;padding:2px 7px;font-size:12px;border:1px solid #D5DCE6;border-radius:6px;background:#fff;box-sizing:border-box}
 .aimp-nonT{display:none;margin-top:8px;font-size:12px;color:#7A4E0A;background:#FFF6E3;border:1px solid #F0D3A4;border-radius:8px;padding:5px 10px}
@@ -4295,8 +4295,8 @@ html.aero-boot #aero-boot{display:flex}
             <div class="aimp-r aimp-hl"><span>Discount %</span><b data-out="f-discpct-t" data-suffix="%"></b></div>
             <label class="aimp-r"><span>Markup</span><input type="number" step="0.01" min="0" data-bind="f-markup-t" placeholder="0.00"></label>
             <div class="aimp-r aimp-strong"><span>Payable Fare (Client Pays)</span><b data-out="f-totalfare-t"></b></div>
-            <label class="aimp-r"><span>Method Charge %</span><input type="number" step="0.01" min="0" data-bind="f-paychgpct-t" placeholder="0.00"></label>
-            <label class="aimp-r"><span>Method Charge</span><input type="number" step="0.01" min="0" data-bind="f-paychg-t" placeholder="0.00"></label>
+            <label class="aimp-r aimp-chg"><span>Method Charge % <small style="font-weight:400;color:var(--muted)">(on payable)</small></span><input type="number" step="0.01" min="0" data-bind="f-paychgpct-t" placeholder="0.00"></label>
+            <label class="aimp-r aimp-chg"><span>Method Charge</span><input type="number" step="0.01" min="0" data-bind="f-paychg-t" placeholder="0.00"></label>
             <div class="aimp-r aimp-strong"><span>Total Payable</span><b data-out="f-grandtotal-t"></b></div>
           </div>
           <div class="aimp-card aimp-pay"><h5>🧾 Payment Details</h5>
@@ -6927,18 +6927,27 @@ A.onChange(A.fillForm);
     if(!isT) return;
     const st = val('f-paystat-t') || 'FULL';
     bn.querySelectorAll('.aimp-part').forEach(e => e.style.display = st === 'PARTIAL' ? '' : 'none');
+    const MOBILE = { BKASH:1, NAGAD:1, ROCKET:1 };
+    const mv = val('f-paymethod-t');
+    bn.querySelectorAll('.aimp-chg').forEach(e => e.style.display = MOBILE[mv] ? 'flex' : 'none');
     const body = $('aimp-paybody'); if(!body) return;
     const grand = num('f-grandtotal-t') || num('f-totalfare-t') || 0, paid = num('f-paidamt-t'), due = num('f-dueamt-t'), dd = val('f-duedate-t');
     const m = $('f-paymethod-t'), mname = (m && m.value && m.selectedIndex >= 0) ? m.options[m.selectedIndex].textContent.trim() : '';
     const r = [];
+    const ddIn = '<input type="date" class="aimp-dd' + (dd ? '' : ' aimp-need') + '" data-bind="f-duedate-t" value="' + esc(dd || '') + '" title="Pick the date the pending balance will be paid">';
     if(st === 'PARTIAL'){
       const pp = (grand > 0 && !isNaN(paid)) ? Math.round(paid * 100 / grand) : null;
       r.push(['Partial Payment' + (pp !== null ? ' <span class="aimp-pill">' + pp + '%</span>' : ''), fmt(paid), isNaN(paid) ? 'Enter the amount received' : 'Balance due later' + (mname ? ' · via ' + esc(mname) : '')]);
-      r.push(['Pending Balance', fmt(isNaN(due) ? (isNaN(paid) ? NaN : grand - paid) : due), dd ? 'Due on ' + esc(dd) : 'No due date set']);
+      r.push(['Pending Balance', fmt(isNaN(due) ? (isNaN(paid) ? NaN : grand - paid) : due), ddIn]);
     } else if(st === 'FULL_DUE'){
-      r.push(['Full Due', '0.00', 'Nothing received yet']); r.push(['Pending Balance', fmt(grand), dd ? 'Due on ' + esc(dd) : 'No due date set']);
+      r.push(['Full Due', '0.00', 'Nothing received yet']); r.push(['Pending Balance', fmt(grand), ddIn]);
     } else r.push(['Full Payment', fmt(grand), 'Paid in full' + (mname ? ' · via ' + esc(mname) : '')]);
-    body.innerHTML = r.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
+    const chg = num('f-paychg-t'), cpct = val('f-paychgpct-t');
+    if(MOBILE[mv] && chg > 0) r.push([esc(mname) + ' Charge' + (cpct ? ' <span class="aimp-pill">' + esc(cpct) + '%</span>' : ''), fmt(chg), 'Included in Total Payable']);
+    const html = r.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>').join('');
+    // don't rebuild while the date picker is in use (the panel refreshes every 500ms)
+    if(body.contains(document.activeElement) || body.dataset.h === html) return;
+    body.dataset.h = html; body.innerHTML = html;
   }
   window.__aimpReset = function(){ const bn = $('pdf-import-banner'); if(bn) bn.classList.add('aimp-nofile'); window.__aeroImportChecks = null; window.__aeroPdfFile = null; aimpType = null; try{ syncImportPanel(); }catch(e){} };
   function wireImportPanel(){
@@ -6961,7 +6970,8 @@ A.onChange(A.fillForm);
       }
       if(el.dataset && el.dataset.bind && el.tagName !== 'SELECT'){ ev.stopPropagation(); push(el, 'input'); }
     });
-    bn.addEventListener('change', ev => { const el = ev.target; if(el.dataset && el.dataset.bind){ ev.stopPropagation(); push(el, 'change'); if(el.tagName !== 'SELECT'){ const t = $(el.dataset.bind); if(t) t.dispatchEvent(new Event('input', { bubbles: true })); } } });
+    bn.addEventListener('change', ev => { const el = ev.target; if(el.dataset && el.dataset.bind){ ev.stopPropagation(); push(el, 'change');
+        if(el.dataset.bind === 'f-paymethod-t' && !({BKASH:1,NAGAD:1,ROCKET:1})[el.value]){ ['f-paychgpct-t','f-paychg-t'].forEach(id => { const t = $(id); if(t && t.value !== ''){ t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); } }); } if(el.tagName !== 'SELECT'){ const t = $(el.dataset.bind); if(t) t.dispatchEvent(new Event('input', { bubbles: true })); } } });
     bn.addEventListener('click', ev => {
       if(ev.target.closest('#aimp-full')){ aimpFull = !aimpFull; syncImportPanel(); return; }
       const adj = ev.target.closest('[data-adj]'); if(adj){ const b = $(adj.dataset.adj === 'YES' ? 'btn-adj-yes' : 'btn-adj-no'); if(b) b.click(); syncImportPanel(); return; }
