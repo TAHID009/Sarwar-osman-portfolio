@@ -17954,12 +17954,17 @@ load();setInterval(tick,1500);draw();
 })();
 </script>
 <style id="pm-css">
-#pm-bar{position:fixed;z-index:2147483000;display:none;gap:6px;padding:4px;border-radius:999px;background:#0A1F3D;box-shadow:0 4px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);margin:0}
+#pm-bar{position:fixed;z-index:2147483000;display:none;gap:0;padding:0;background:transparent;border:0;box-shadow:none;margin:0;color:#3c4043}
 #pm-bar.on{display:flex}
-#pm-bar button.pm-b,#pm-tray button.pm-b{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;font:700 17px/1 system-ui,sans-serif;background:rgba(255,255,255,.14)}
-#pm-bar button.pm-b:hover,#pm-tray button.pm-b:hover{background:rgba(255,255,255,.3)}
-#pm-bar button.pm-b[data-pm="close"]:hover,#pm-tray button.pm-b[data-pm="chipx"]:hover{background:#d93025}
-#pm-bar button.pm-b:focus-visible,#pm-tray button.pm-b:focus-visible,.pm-chip-t:focus-visible{outline:2px solid #5eead4;outline-offset:1px}
+#pm-bar.dk{color:#fff}
+#pm-bar button.pm-b{all:unset;box-sizing:border-box;width:34px;height:28px;border-radius:6px;display:grid;place-items:center;color:inherit;cursor:pointer;background:transparent;opacity:.85}
+#pm-bar button.pm-b svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.2;fill:none;pointer-events:none}
+#pm-bar button.pm-b:hover{background:rgba(128,128,128,.25);opacity:1}
+#pm-bar button.pm-b[data-pm="close"]:hover{background:#e81123;color:#fff}
+#pm-bar button.pm-b:focus-visible,#pm-tray button.pm-b:focus-visible,.pm-chip-t:focus-visible{outline:2px solid #1a73e8;outline-offset:-2px}
+#pm-tray button.pm-b{all:unset;box-sizing:border-box;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;font:700 14px/1 system-ui,sans-serif;background:rgba(255,255,255,.14)}
+#pm-tray button.pm-b:hover{background:rgba(255,255,255,.3)}
+#pm-tray button.pm-b[data-pm="chipx"]:hover{background:#d93025}
 [data-pm-min]{display:none!important}
 #pm-tray{position:fixed;left:14px;bottom:14px;z-index:2147483000;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 28px)}
 #pm-tray .pm-chip{display:flex;align-items:center;gap:4px;background:#0A1F3D;color:#fff;border-radius:999px;padding:3px 4px 3px 4px;box-shadow:0 6px 18px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
@@ -17971,7 +17976,7 @@ load();setInterval(tick,1500);draw();
   const SEL = 'dialog[open],#ptc-root.wr-form-open #ptc-card,[role="dialog"],.ac-ov.on .ac-md,#apv-back > :first-child,#cloud-modal-backdrop .ptc-modal';
   const SKIP = '#cloud-auth-modal-backdrop,#aero-boot,#pm-bar,#pm-tray,.sx-cal';
   const bar = document.createElement('div'); bar.id = 'pm-bar';
-  bar.innerHTML = '<button type="button" class="pm-b" data-pm="min" title="Minimize" aria-label="Minimize">&#8211;</button><button type="button" class="pm-b" data-pm="close" title="Close" aria-label="Close">&#10005;</button>';
+  bar.innerHTML = '<button type="button" class="pm-b" data-pm="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button><button type="button" class="pm-b" data-pm="close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>';
   const tray = document.createElement('div'); tray.id = 'pm-tray';
   document.body.appendChild(bar); document.body.appendChild(tray);
   const mins = [];           // minimized popups
@@ -18072,13 +18077,23 @@ load();setInterval(tick,1500);draw();
     const host = top.kind === 'dialog' ? top.panel : document.body;
     if(bar.parentNode !== host) host.appendChild(bar);
     bar.classList.add('on');
-    const r = top.panel.getBoundingClientRect(), bw = bar.offsetWidth || 72, bh = bar.offsetHeight || 36, W = innerWidth, H = innerHeight;
-    // always inside the pop-up, top-right corner (left of the pop-up's own close button if it has one)
-    let x = r.right - bw - 10, y = r.top + 10;
+    const r = top.panel.getBoundingClientRect(), bw = 68, bh = 28, W = innerWidth, H = innerHeight;
+    // inside the pop-up, top-right corner. If the pop-up already has its own close button there, keep only Minimize, placed to its left.
+    const cb = bar.querySelector('[data-pm="close"]');
+    let x = r.right - bw - 8, y = r.top + 8, own = false;
     const c = findCloser(top.panel, top.kind);
-    if(c){ const cr = c.getBoundingClientRect(); if(cr.width && cr.top - r.top < 80 && r.right - cr.right < 100){ x = cr.left - bw - 8; y = cr.top + (cr.height - bh) / 2; } }
+    if(c){ const cr = c.getBoundingClientRect(); if(cr.width && cr.top - r.top < 80 && r.right - cr.right < 100){ own = true; x = cr.left - bw - 4; y = cr.top + (cr.height - bh) / 2; } }
+    if(cb) cb.style.display = own ? 'none' : '';
+    if(own){ x += 34; }   // bar is narrower once Close is hidden
     x = Math.max(8, Math.min(x, W - bw - 8)); y = Math.max(8, Math.min(y, H - bh - 8));
     bar.style.left = x + 'px'; bar.style.top = y + 'px';
+  }
+  function lum(c){ const m = c.match(/[\d.]+/g); if(!m) return null; const a = m.length > 3 ? +m[3] : 1; if(a < 0.2) return null; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; }
+  function adapt(){   // light glyphs on dark backgrounds, dark glyphs on light ones
+    const q = bar.getBoundingClientRect(); bar.style.visibility = 'hidden';
+    let e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); bar.style.visibility = '';
+    for(; e; e = e.parentElement){ const l = lum(cs(e).backgroundColor); if(l !== null){ bar.classList.toggle('dk', l < 0.5); return; } }
+    bar.classList.remove('dk');
   }
   let n = 0;
   function frame(){
@@ -18093,6 +18108,7 @@ load();setInterval(tick,1500);draw();
         top = findTop();
       } else if(top && !visible(top.panel)) top = findTop();
       place();
+      if(top && n % 6 === 1) adapt();
     }catch(e){}
     requestAnimationFrame(frame);
   }
