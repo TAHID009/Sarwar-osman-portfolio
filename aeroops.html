@@ -18003,8 +18003,8 @@ load();setInterval(tick,1500);draw();
   }
   function findCloser(p, kind){
     if(kind === 'card'){ const bs = p.querySelectorAll('.wr-form-bar button'); return bs[bs.length - 1] || null; }
-    const c = p.querySelector('[data-sx="close"],[data-pr="mclose"],[data-close],[aria-label="Close"],[aria-label="close"],.close,.modal-close');
-    if(c) return c;
+    const cs2 = p.querySelectorAll('[data-sx="close"],[data-pr="mclose"],[data-close],[aria-label="Close"],[aria-label="close"],.close,.modal-close');
+    for(let i = 0; i < cs2.length; i++) if(!cs2[i].closest('#pm-bar')) return cs2[i];
     const N = ['×', '✕', '✖', 'x', 'close', 'cancel', 'back', '← back'];
     const bs = p.querySelectorAll('button');
     for(let i = 0; i < bs.length; i++){ const b = bs[i]; if(b.closest('#pm-bar')) continue; if(N.indexOf((b.textContent || '').trim().toLowerCase()) >= 0 && b.getClientRects().length) return b; }
@@ -18073,14 +18073,10 @@ load();setInterval(tick,1500);draw();
     if(bar.parentNode !== host) host.appendChild(bar);
     bar.classList.add('on');
     const r = top.panel.getBoundingClientRect(), bw = bar.offsetWidth || 72, bh = bar.offsetHeight || 36, W = innerWidth, H = innerHeight;
-    let x, y;
-    if(r.top >= bh + 8){ x = r.right - bw; y = r.top - bh - 6; }
-    else if(W - r.right >= bw + 12){ x = r.right + 8; y = r.top; }
-    else {
-      x = r.right - bw - 10; y = r.top + 8;
-      const c = findCloser(top.panel, top.kind);
-      if(c){ const cr = c.getBoundingClientRect(); if(cr.width && cr.top - r.top < 80 && r.right - cr.right < 100){ x = cr.left - bw - 8; y = cr.top + (cr.height - bh) / 2; } }
-    }
+    // always inside the pop-up, top-right corner (left of the pop-up's own close button if it has one)
+    let x = r.right - bw - 10, y = r.top + 10;
+    const c = findCloser(top.panel, top.kind);
+    if(c){ const cr = c.getBoundingClientRect(); if(cr.width && cr.top - r.top < 80 && r.right - cr.right < 100){ x = cr.left - bw - 8; y = cr.top + (cr.height - bh) / 2; } }
     x = Math.max(8, Math.min(x, W - bw - 8)); y = Math.max(8, Math.min(y, H - bh - 8));
     bar.style.left = x + 'px'; bar.style.top = y + 'px';
   }
