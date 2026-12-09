@@ -17896,6 +17896,7 @@ load();setInterval(tick,1500);draw();
 #fc input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;border:1px solid #c8ced6;border-radius:7px;font:inherit;background:#fff;color:#17202a}
 #fc p{display:flex;justify-content:space-between;margin:8px 0}
 #fc button{padding:8px 14px;border:1px solid #c8ced6;border-radius:7px;background:#f3f5f8;color:#17202a;cursor:pointer}
+#fc #fc-clear{width:100%;margin-top:6px;padding:10px 14px;font-weight:700;color:#0b5cad;background:#eef5fd;border-color:#b7d3f2}#fc #fc-clear:hover{background:#dcebfb}
 </style>
 <dialog id="fc" aria-label="Fare Calculator">
   <h3 style="margin:0">Fare Calculator</h3>
@@ -17916,7 +17917,7 @@ load();setInterval(tick,1500);draw();
   <p style="font-size:20px;font-weight:800"><span id="fc-title">Net Fare</span><span id="fc-net">-</span></p>
   <p id="fc-r3" hidden><span id="fc-chglbl">Method Charge</span><b id="fc-chg">-</b></p>
   <p id="fc-r4" hidden style="font-size:20px;font-weight:800"><span>Total Payable</span><span id="fc-tot">-</span></p>
-  <button type="button" id="fc-clear">Clear</button> <button type="button" id="fc-close">Close</button>
+  <button type="button" id="fc-clear" title="Reset all fields">&#8635; Clear all</button>
 </dialog>
 <script>
 (function(){
@@ -17949,7 +17950,6 @@ load();setInterval(tick,1500);draw();
   ['fc-m1','fc-m2','fc-pm'].forEach(i=>$(i).addEventListener('change',calc));
   // handled on window first, so the page behind the calculator does not change
   window.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#fc-open')){ev.stopPropagation();calc();$('fc').showModal();}},true);
-  $('fc-close').addEventListener('click',()=>$('fc').close());
   $('fc-clear').addEventListener('click',()=>{ids.forEach(i=>$(i).value='');$('fc-pm').value='';calc();$('fc-base').focus();});
 })();
 </script>
@@ -18095,6 +18095,30 @@ load();setInterval(tick,1500);draw();
     for(; e; e = e.parentElement){ const l = lum(cs(e).backgroundColor); if(l !== null){ bar.classList.toggle('dk', l < 0.5); return; } }
     bar.classList.remove('dk');
   }
+
+  // Clicking outside a pop-up no longer makes it vanish: it is minimized instead (nothing typed is lost).
+  let downOut = false;
+  function isOutside(ev){
+    if(!top) return false;
+    const t = ev.target; if(!(t instanceof Element)) return false;
+    if(t.closest('#pm-bar,#pm-tray,.sx-cal')) return false;
+    const p = top.panel;
+    if(top.kind === 'dialog'){
+      if(t !== p) return false; const r = p.getBoundingClientRect(), x = ev.clientX, y = ev.clientY;
+      return x < r.left || x > r.right || y < r.top || y > r.bottom;
+    }
+    if(p.contains(t)) return false;
+    return top.overlay.contains(t) || t.id === 'wr-backdrop';
+  }
+  ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click'].forEach(type => {
+    window.addEventListener(type, ev => {
+      if(!isOutside(ev)) return;
+      if(type === 'pointerdown' || type === 'mousedown' || type === 'touchstart') downOut = true;
+      ev.stopImmediatePropagation();
+      if(type === 'click'){ ev.preventDefault(); const t = top, was = downOut; downOut = false; if(was && t) minimize(t); }
+    }, true);
+  });
+  window.addEventListener('mousedown', ev => { if(!isOutside(ev)) downOut = false; }, true);
   let n = 0;
   function frame(){
     try{
