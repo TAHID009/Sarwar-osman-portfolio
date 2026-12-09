@@ -17907,42 +17907,50 @@ load();setInterval(tick,1500);draw();
   <label>Tax<input id="fc-tax" inputmode="decimal"></label>
   <label id="fc-w1">Discount % (on Base Fare)<input id="fc-disc" inputmode="decimal" placeholder="0"></label>
   <label id="fc-w2" hidden>Markup % (on Gross Fare)<input id="fc-mk" inputmode="decimal" placeholder="0"></label>
+  <label>Payment Method<select id="fc-pm" style="display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;border:1px solid #c8ced6;border-radius:7px;font:inherit;background:#fff;color:#17202a"><option value="">Cash / Other (no charge)</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option></select></label>
+  <label id="fc-w3" hidden><span id="fc-pmlbl">Method Charge %</span> (on Net Fare)<input id="fc-pct" inputmode="decimal" placeholder="0"></label>
   <div id="fc-msg" role="status" style="color:#b3261e;min-height:20px;margin-top:6px"></div>
   <p>Gross Fare<b id="fc-gross">-</b></p>
   <p id="fc-r1">Discount<b id="fc-less">-</b></p>
   <p id="fc-r2">Markup<b id="fc-add">-</b></p>
   <p style="font-size:20px;font-weight:800"><span id="fc-title">Net Fare</span><span id="fc-net">-</span></p>
+  <p id="fc-r3" hidden><span id="fc-chglbl">Method Charge</span><b id="fc-chg">-</b></p>
+  <p id="fc-r4" hidden style="font-size:20px;font-weight:800"><span>Total Payable</span><span id="fc-tot">-</span></p>
   <button type="button" id="fc-clear">Clear</button> <button type="button" id="fc-close">Close</button>
 </dialog>
 <script>
 (function(){
-  const $=id=>document.getElementById(id), ids=['fc-base','fc-tax','fc-disc','fc-mk'];
+  const $=id=>document.getElementById(id), ids=['fc-base','fc-tax','fc-disc','fc-mk','fc-pct'];
   const num=id=>{const v=$(id).value.replace(/,/g,'').trim();return v===''?null:/^(\d+\.?\d*|\.\d+)$/.test(v)?+v:NaN};
   const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
   function calc(){
     const mk=$('fc-m2').checked;
     $('fc-w1').hidden=$('fc-r1').hidden=mk; $('fc-w2').hidden=$('fc-r2').hidden=!mk;
     $('fc-title').textContent=mk?'Fare with Markup':'Net Fare';
-    const b=num('fc-base'), t=num('fc-tax'), d=mk?null:num('fc-disc'), m=mk?num('fc-mk'):null;
-    ['fc-gross','fc-less','fc-add','fc-net'].forEach(i=>$(i).textContent='-');
+    const pm=$('fc-pm').value; $('fc-w3').hidden=$('fc-r3').hidden=$('fc-r4').hidden=!pm;
+    if(pm){$('fc-pmlbl').textContent=pm+' Charge %'; $('fc-chglbl').textContent=pm+' Charge';}
+    const b=num('fc-base'), t=num('fc-tax'), d=mk?null:num('fc-disc'), m=mk?num('fc-mk'):null, cp=pm?num('fc-pct'):null;
+    ['fc-gross','fc-less','fc-add','fc-net','fc-chg','fc-tot'].forEach(i=>$(i).textContent='-');
     let e='';
-    if([b,t,d,m].some(Number.isNaN)) e='Use numbers only.';
-    else if(d>100||m>100) e='Percentage cannot be above 100.';
+    if([b,t,d,m,cp].some(Number.isNaN)) e='Use numbers only.';
+    else if(d>100||m>100||cp>100) e='Percentage cannot be above 100.';
     else if(b===null||t===null) e='Enter Base Fare and Tax.';
     else if((mk?m:d)===null) e='Enter the percentage (0 if none).';
     else{
       const gross=b+t, less=Math.round(b*(d||0))/100, add=Math.round(gross*(m||0))/100;
       $('fc-gross').textContent=fmt(gross); $('fc-less').textContent=fmt(less);
-      $('fc-add').textContent=fmt(add); $('fc-net').textContent=fmt(gross-less+add);
+      const net=gross-less+add, chg=Math.round(net*(cp||0))/100;
+      $('fc-add').textContent=fmt(add); $('fc-net').textContent=fmt(net);
+      if(pm){$('fc-chg').textContent=fmt(chg); $('fc-tot').textContent=fmt(net+chg);}
     }
     $('fc-msg').textContent=e;
   }
   ids.forEach(i=>$(i).addEventListener('input',calc));
-  ['fc-m1','fc-m2'].forEach(i=>$(i).addEventListener('change',calc));
+  ['fc-m1','fc-m2','fc-pm'].forEach(i=>$(i).addEventListener('change',calc));
   // handled on window first, so the page behind the calculator does not change
   window.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#fc-open')){ev.stopPropagation();calc();$('fc').showModal();}},true);
   $('fc-close').addEventListener('click',()=>$('fc').close());
-  $('fc-clear').addEventListener('click',()=>{ids.forEach(i=>$(i).value='');calc();$('fc-base').focus();});
+  $('fc-clear').addEventListener('click',()=>{ids.forEach(i=>$(i).value='');$('fc-pm').value='';calc();$('fc-base').focus();});
 })();
 </script>
 </body></html>
