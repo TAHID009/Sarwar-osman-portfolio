@@ -15403,7 +15403,7 @@ function paxParse(text){
  var L=String(text||'').toUpperCase().split(/\r?\n/).map(function(x){return x.replace(/[\s]/g,'')}).filter(Boolean);
  if(L.length<2)return null;var l1=L[L.length-2],l2=L[L.length-1];
  if(l1.length!==44||l2.length!==44||l1.charAt(0)!=='P')return null;
- var nameRaw=paxFix(l1.slice(5),false).split('<<'),sur=nameRaw[0].replace(/</g,' ').trim(),giv=(nameRaw[1]||'').replace(/</g,' ').replace(/\s+/g,' ').trim();
+ var nameRaw=paxFix(l1.slice(5),false).replace(/[<CKLSXEI1]{6,}$/,'<').split('<<'),sur=nameRaw[0].replace(/</g,' ').trim(),giv=(nameRaw[1]||'').replace(/</g,' ').replace(/\s+/g,' ').trim();
  var num=l2.slice(0,9),numCd=paxFix(l2.charAt(9),true),nat=paxFix(l2.slice(10,13),false),dob=paxFix(l2.slice(13,19),true),dobCd=paxFix(l2.charAt(19),true),
   exp=paxFix(l2.slice(21,27),true),expCd=paxFix(l2.charAt(27),true),comp=paxFix(l2.charAt(43),true),ok={};
  ok.pp=paxCd(num)===+numCd;
@@ -15489,7 +15489,7 @@ $(F.passportNo).addEventListener('input',function(){this.value=this.value.toUppe
 $('px-mrz-go').onclick=function(){var r=paxParse($('px-mrz').value),rv=$('px-rev');
  if(!r){rv.innerHTML='<div class="px-w">Could not read the passport. Retake the photo flat, well lit, with both bottom lines visible. (Pasted text needs two lines of exactly 44 characters.)</div>';return}
  var set=function(k,v,w){var e=$(F[k]);if(v){e.value=v}e.classList.toggle('px-warn',!!w);return v?'<div>'+esc(e.parentNode.firstChild.textContent.trim())+'<span class="px-auto">Auto-filled</span>'+(w?'<div class="px-w">Please verify this value against the passport.</div>':'')+'</div>':''};
- rv.innerHTML=set('name',r.name,false)+set('passportNo',r.pp,r.warn.pp)+set('nationality',r.natName,false)+set('dob',r.dob,r.warn.dob)+set('expiry',r.exp,r.warn.exp)+(r.warn.all?'<div class="px-w">The overall check digit did not match; please verify every filled value against the passport.</div>':'')+'<div class="px-hint">Nothing is saved until you press SAVE.</div>'};
+ rv.innerHTML=set('name',r.name,false)+set('passportNo',r.pp,r.warn.pp)+set('nationality',r.natName,false)+set('dob',r.dob,r.warn.dob)+set('expiry',r.exp,r.warn.exp)+(r.warn.all&&(r.warn.pp||r.warn.dob||r.warn.exp)?'<div class="px-w">The overall check digit did not match; please verify every filled value against the passport.</div>':'')+'<div class="px-hint">Nothing is saved until you press SAVE.</div>'};
 
 /* ---- passport image reader (OCR runs in the browser; image is never stored) ---- */
 (function(){
@@ -15508,31 +15508,55 @@ function crop(img,y0,w){var iw=img.width,ih=img.height,sy=Math.round(ih*y0),sh=i
  var r=(mx-mn)||1;for(i=0;i<a.length;i+=4){g=(a[i]-mn)*255/r;g=g<110?g*.6:Math.min(255,g*1.25);a[i]=a[i+1]=a[i+2]=g}x.putImageData(d,0,0);return c}
 function clean(l){return l.toUpperCase().replace(/[«‹〈＜]/g,'<').replace(/[^A-Z0-9<]/g,'')}
 function fit(l,n){return l.length>n?l.slice(0,n):l+'<'.repeat(n-l.length)}
-/* pick the two MRZ lines out of noisy OCR text */
+/* pick the two MRZ lines out of noisy OCR text (line 1 must really start with P<) */
 window.paxMrzFromText=function(t){var L=String(t||'').split(/\r?\n/).map(clean).filter(function(x){return x.length>=28});if(L.length<2)return null;
- var i=-1,k;for(k=0;k<L.length-1;k++){if(/^P[<K]/.test(L[k])||/^P[A-Z]{3}/.test(L[k])&&L[k].indexOf('<<')>0){i=k;break}}
- if(i<0)i=L.length-2;var a=L[i],b=L[i+1];if(!/^P/.test(a))a='P'+a.slice(1);
+ var i=-1,k;for(k=0;k<L.length-1;k++){if(/^P[<K]/.test(L[k])&&(L[k].match(/</g)||[]).length>=2){i=k;break}}
+ if(i<0)return null;var a=L[i].replace(/^PK/,'P<'),b=L[i+1];
  a=a.replace(/[K<]{4,}$/,function(m){return'<'.repeat(m.length)});
  return fit(a,44)+'\n'+fit(b,44)};
 function score(r){if(!r)return-1;return(r.ok.pp?1:0)+(r.ok.dob?1:0)+(r.ok.exp?1:0)+(r.ok.comp?2:0)}
-/* issue date is not in the MRZ: look for dates in the printed text and keep one that fits a 5/10-year passport */
-window.paxIssueFromText=function(t,r){if(!r||!r.exp||!r.dob)return'';var T=String(t||'').toUpperCase(),re=/(\d{1,2})\s*[\/\-. ]?\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*[\s\/]*(?:[A-Z]{3}[\s\/]*)?(\d{4})/g,m,c=[];
- while((m=re.exec(T))){var iso=m[3]+'-'+('0'+MONS[m[2]]).slice(-2)+'-'+('0'+m[1]).slice(-2);if(iso!==r.dob&&iso!==r.exp&&c.indexOf(iso)<0)c.push(iso)}
- var e=new Date(r.exp+'T00:00:00Z'),best='';c.forEach(function(d){var y=(e-new Date(d+'T00:00:00Z'))/31557600000;if(y>=4.5&&y<=10.2&&d>r.dob&&(!best||d>best))best=d});return best};
+/* dates printed as 08 JUN 2022 (also 08/JUN/2022, 08 JUN JUN 2022), ascending */
+window.paxDates=function(t){var T=String(t||'').toUpperCase(),re=/(\d{1,2})\s*[\/\-. ]?\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*[\s\/]*(?:[A-Z]{3}[\s\/]*)?(\d{4})/g,m,c=[];
+ while((m=re.exec(T))){var iso=m[3]+'-'+('0'+MONS[m[2]]).slice(-2)+'-'+('0'+m[1]).slice(-2);if(c.indexOf(iso)<0)c.push(iso)}return c.sort()};
+/* issue date: a printed date that sits 5 or 10 years before expiry */
+window.paxIssueFromText=function(t,r){if(!r||!r.exp||!r.dob)return'';var e=new Date(r.exp+'T00:00:00Z'),best='';
+ paxDates(t).forEach(function(d){if(d===r.dob||d===r.exp)return;var y=(e-new Date(d+'T00:00:00Z'))/31557600000;if(y>=4.5&&y<=10.2&&d>r.dob&&(!best||d>best))best=d});return best};
+/* the printed (visual) zone: used for the issue date, and for everything when the MRZ is not in the photo */
+window.paxVisualFromText=function(t){var L=String(t||'').split(/\r?\n/).map(function(x){return x.trim()}).filter(Boolean),out={},ban=/PASSPORT|REPUBLIC|PEOPLE|BANGLADESH|NATIONALITY|COUNTRY|GIVEN|SURNAME|PERSONAL|AUTHORITY|SIGNATURE|HOLDER|EXPIRY|ISSUE|BIRTH|PLACE|SEX|TYPE|NUMBER/;
+ function isName(x){return/^[A-Z][A-Z' -]{1,40}$/.test(x)&&!ban.test(x)}
+ var gi=-1;L.forEach(function(x,i){if(gi<0&&/GIVEN\s*NAME/i.test(x))gi=i});
+ if(gi>=0){for(var i=gi+1;i<Math.min(L.length,gi+5);i++)if(isName(L[i])){out.given=L[i];break}
+  for(var j=gi-1;j>=Math.max(0,gi-5);j--)if(isName(L[j])){out.sur=L[j];break}}
+ var T=L.join('\n'),m=/\b[A-Z]\d{8}\b/.exec(T)||/\b[A-Z]{1,2}\d{7,8}\b/.exec(T);if(m)out.pp=m[0];
+ var c=(T.toUpperCase().match(/\b[A-Z]{3}\b/g)||[]).filter(function(x){return PAX_CTRY[x]})[0];if(c)out.natName=PAX_CTRY[c];if(!out.natName&&/BANGLADESHI/.test(T.toUpperCase()))out.natName=PAX_CTRY.BGD||'Bangladesh';
+ var d=paxDates(T);if(d.length){out.dob=d[0];if(d.length>1)out.exp=d[d.length-1];
+  if(out.exp){var e=new Date(out.exp+'T00:00:00Z');d.forEach(function(x){var y=(e-new Date(x+'T00:00:00Z'))/31557600000;if(x!==out.dob&&x!==out.exp&&y>=4.5&&y<=10.2&&(!out.issue||x>out.issue))out.issue=x})}}
+ if(out.given||out.sur)out.name=((out.given||'')+' '+(out.sur||'')).trim();return out};
+function norm(x){return String(x||'').replace(/[^A-Z]/g,'')}
 async function run(f){
  if(!f)return;if(!/^image\/(jpeg|png)$/.test(f.type)){msg('Please choose a JPG or PNG image.',1);return}
  if(f.size>15*1024*1024){msg('Image is too large (max 15 MB).',1);return}
  box.classList.add('busy');
- try{msg('Loading text reader (first time takes a few seconds)…');var w=await getWorker(),img=await loadImg(f),best=null,bestTxt='',tries=[.72,.6,.5];
+ try{msg('Loading text reader (first time takes a few seconds)…');var w=await getWorker(),img=await loadImg(f),best=null,tries=[.72,.6,.5];
   await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',tessedit_pageseg_mode:'6'});
-  for(var k=0;k<tries.length;k++){msg('Reading the machine-readable lines…');var res=await w.recognize(crop(img,tries[k],2000)),t=paxMrzFromText(res.data.text);if(!t)continue;var r=paxParse(t);if(!best||score(r)>score(best.r)||(!best.r&&r))best={t:t,r:r};if(r&&score(r)>=5)break}
-  if(!best){msg('Could not find the two lines at the bottom of the photo page. Retake the photo flat and well lit with both bottom lines visible, or paste the MRZ text below.',1);return}
-  $('px-mrz').value=best.t;var det=document.querySelector('#aero-pax .px-mrz');if(det)det.open=true;
-  var r2=best.r;if(r2){$('px-mrz-go').onclick();
-   try{msg('Looking for the issue date…');await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'});var full=await w.recognize(crop(img,0,2400)),iss=paxIssueFromText(full.data.text,r2);
-    if(iss){var e=$(F.issue);e.value=iss;e.classList.add('px-warn');$('px-rev').insertAdjacentHTML('afterbegin','<div>Passport Issue Date<span class="px-auto">Auto-filled</span><div class="px-w">Read from the printed text, not the machine-readable lines. Please verify.</div></div>')}}catch(e2){}
-   msg(score(r2)>=5?'Done. Please check the filled values, then press Save Passenger.':'Read, but some check digits did not match. Please verify every value against the passport.',score(r2)<5)}
-  else{msg('The lines were found but could not be read reliably. Correct them in the MRZ box below, then press Read MRZ.',1)}
+  for(var k=0;k<tries.length;k++){msg('Looking for the machine-readable lines…');var res=await w.recognize(crop(img,tries[k],2000)),t=paxMrzFromText(res.data.text);if(!t)continue;var r=paxParse(t);if(r&&(!best||score(r)>score(best.r)))best={t:t,r:r};if(best&&score(best.r)>=5)break}
+  var mrz=best&&best.r&&best.r.ok.pp&&best.r.ok.dob&&best.r.ok.exp?best:null;
+  msg('Reading the printed details…');await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'});
+  var full=await w.recognize(crop(img,0,2400)),vis=paxVisualFromText(full.data.text),rv=$('px-rev'),html='',det=document.querySelector('#aero-pax .px-mrz');
+  function put(k,v,w2,why){var e=$(F[k]);if(!v)return'';e.value=v;e.classList.toggle('px-warn',!!w2);return'<div>'+esc(e.parentNode.firstChild.textContent.trim())+'<span class="px-auto">Auto-filled</span>'+(w2?'<div class="px-w">'+(why||'Please verify this value against the passport.')+'</div>':'')+'</div>'}
+  if(mrz){var r2=mrz.r,nm=r2.name,why='';
+   if(vis.name&&norm(vis.name)!==norm(nm)){if(/(.)\1{3,}/.test(nm)||!nm){nm=vis.name;why='Read from the printed name.'}else why='The printed name reads differently ('+vis.name+').'}
+   $('px-mrz').value=mrz.t;if(det)det.open=true;
+   html=put('name',nm,!!why,why+' Please verify.')+put('passportNo',r2.pp,false)+put('nationality',r2.natName,false)+put('dob',r2.dob,false)+put('expiry',r2.exp,false);
+   var iss=paxIssueFromText(full.data.text,r2)||vis.issue;html+=iss?put('issue',iss,true,'Read from the printed text, not the machine-readable lines. Please verify.'):'';
+   msg('Done. Please check the filled values, then press Save Passenger.')}
+  else if(vis.pp||vis.name||vis.dob){
+   if(best&&score(best.r)>=2){$('px-mrz').value=best.t;if(det)det.open=true}
+   html=put('name',vis.name,true)+put('passportNo',vis.pp,true)+put('nationality',vis.natName,true)+put('dob',vis.dob,true)+put('issue',vis.issue,true)+put('expiry',vis.exp,true);
+   html='<div class="px-w">The machine-readable lines were not found, so everything was read from the printed text. Please verify every value against the passport.</div>'+html;
+   msg('Read from printed text only. Please verify every value.',1)}
+  else{msg('Could not read this image. Retake the photo flat and well lit, with the whole photo page visible, or enter the details manually.',1);return}
+  rv.innerHTML=html+'<div class="px-hint">Nothing is saved until you press SAVE.</div>';
  }catch(e){msg((e&&e.message)||'Could not read the image.',1)}finally{box.classList.remove('busy');inp.value=''}}
 $('px-img-btn').onclick=function(e){e.stopPropagation();inp.click()};
 box.addEventListener('click',function(e){if(e.target===box||e.target.closest('.px-scan-t'))inp.click()});
