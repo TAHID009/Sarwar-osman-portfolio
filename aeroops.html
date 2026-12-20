@@ -4272,10 +4272,12 @@ html.aero-boot #aero-boot{display:flex}
           <div class="aimp-card aimp-book"><h5>✈ Booking Information</h5>
             <label class="aimp-r"><span>Date</span><input type="date" data-bind="f-date"></label>
             <label class="aimp-r"><span>Company</span><select data-bind="f-company"></select></label>
+            <label class="aimp-r"><span>Agency / Ref</span><input data-bind="f-agency" autocomplete="off" placeholder="optional"></label>
             <label class="aimp-r"><span>GDS PNR *</span><input data-bind="f-pnr-gds" data-up="1" autocomplete="off" spellcheck="false" placeholder="—"></label>
             <label class="aimp-r"><span>Airline PNR *</span><input data-bind="f-pnr-air" data-up="1" autocomplete="off" spellcheck="false" placeholder="—"></label>
             <label class="aimp-r"><span>Platform</span><select data-bind="f-platform"></select></label>
             <label class="aimp-r aimp-oth"><span>Platform name</span><input data-bind="f-platform-other" data-mirror="1" autocomplete="off"></label>
+            <label class="aimp-r aimp-oth"><span>NDC airline</span><input data-bind="f-ndc-airline" data-mirror="1" data-up="1" autocomplete="off" placeholder="e.g. BG"></label>
             <label class="aimp-r"><span>Airline Code *</span><select data-bind="f-airline"></select></label>
             <label class="aimp-r aimp-oth"><span>Airline code</span><input data-bind="f-airline-other" data-mirror="1" data-up="1" autocomplete="off"></label>
             <label class="aimp-r aimp-tonly"><span>Sector / Route *</span><input data-bind="f-sector-t" data-up="1" autocomplete="off" spellcheck="false" placeholder="DAC-DXB-DAC"></label>
@@ -4349,6 +4351,12 @@ html.aero-boot #aero-boot{display:flex}
           <input type="text" id="f-pnr-air" class="mono" />
         </div>
       </div>
+      <div class="ptc-row">
+        <div class="ptc-field">
+          <label for="f-agency">Agency / Reference <small style="font-weight:400;color:var(--muted)">(optional)</small></label>
+          <input type="text" id="f-agency" placeholder="Agency name, or reference for in-house tickets" autocomplete="off" />
+        </div>
+      </div>
       </div></div>
       <div class="ptc-grp"><div class="ptc-grp-body ptc-g2">
       <div class="ptc-row">
@@ -4373,9 +4381,11 @@ html.aero-boot #aero-boot{display:flex}
             <option value="Amadeus">Amadeus</option>
             <option value="NDC">NDC</option>
             <option value="OTA">OTA</option>
+            <option value="Zenith">Zenith</option>
             <option value="OTHER">Other (write manually)</option>
           </select>
           <input type="text" id="f-platform-other" class="mono" placeholder="Type platform name" style="display:none; margin-top:6px;" />
+          <input type="text" id="f-ndc-airline" class="mono" placeholder="NDC airline code (e.g. BG)" maxlength="3" autocomplete="off" style="display:none; margin-top:6px; text-transform:uppercase;" title="Which airline's NDC is this booking made on? Leave blank to use the Airline Code chosen below." />
         </div>
         <div class="ptc-field">
           <label for="f-airline">Airline Code <span class="ptc-required">*</span></label>
@@ -5142,6 +5152,10 @@ html.aero-boot #aero-boot{display:flex}
             <label for="s-responsible">Responsible Person</label>
             <input type="text" id="s-responsible" />
           </div>
+          <div class="ptc-field">
+            <label for="s-agency">Agency / Reference <small style="font-weight:400;color:var(--muted)">(optional)</small></label>
+            <input type="text" id="s-agency" placeholder="Agency name or reference" autocomplete="off" />
+          </div>
         </div>
 
         <div class="ptc-section-label" style="--sec-color:#1E7A46;"><span class="aero-v1-only">💰 </span>Payment &amp; Settlement</div>
@@ -5764,7 +5778,7 @@ A.onChange(A.fillForm);
     });
   }
   [
-    'f-pnr-gds', 'f-pnr-air', 'f-airline-other', 'f-sector-t', 'f-sector-r',
+    'f-pnr-gds', 'f-pnr-air', 'f-airline-other', 'f-ndc-airline', 'f-sector-t', 'f-sector-r',
     's-pnr-gds', 's-pnr-air', 's-airline', 's-sector',
   ].forEach(autoUppercase);
 
@@ -5856,6 +5870,8 @@ A.onChange(A.fillForm);
     { h:'PASSENGER NUMBER', f:'pnum' },
     { h:'PASSENGER TYPE', f:'ptype' },
     { h:'PLATFORM', f:'platform' },
+    { h:'NDC AIRLINE', f:'ndcAirline' },
+    { h:'AGENCY / REFERENCE', f:'agency' },
     { h:'AIRLINE', f:'airline' },
     { h:'TRANSACTION TYPE', f:'txn' },
     { h:'OLD TKT NUMBER', f:'oldTkt' },
@@ -5910,7 +5926,7 @@ A.onChange(A.fillForm);
   ALL_COLUMNS.forEach(c => { COL_BY_FIELD[c.f] = c; });
   function pickCols(fields){ return fields.map(f => COL_BY_FIELD[f]).filter(Boolean); }
 
-  const COMMON_FIELDS = ['date','pnrGds','pnrAirline','pname','pnum','ptype','platform','airline'];
+  const COMMON_FIELDS = ['date','pnrGds','pnrAirline','pname','pnum','ptype','platform','ndcAirline','agency','airline'];
   const SHEET_DEFS = [
     { name:'Ticketing', fields: COMMON_FIELDS.concat(['newTkt','sector','baseFare','taxFare','airlineTicketPrice','discount','discountAmount','discountPct','totalFare','payStatus','paidAmount','dueAmount','dueDate','dueRef','dueStatus','payMethod','payMethodChargePct','payMethodCharge','totalPayable','note']) },
     { name:'Booking', fields: COMMON_FIELDS.concat(['sector','baseFare','taxFare','airlineTicketPrice','totalFare','note']) },
@@ -7083,7 +7099,7 @@ A.onChange(A.fillForm);
   }
 
   // ---- Revenue Desk (sales) cloud sync — same pattern as the entries log above ----
-  const SALES_FIELD_ORDER = ['date','pname','paxAdult','paxChild','paxInfant','phone','responsible','tkt','pnrGds','pnrAirline','sector','airline','price','cost','profit','method','paid','due','status','ticketStatus','dueDate','note','companyId'];
+  const SALES_FIELD_ORDER = ['date','pname','paxAdult','paxChild','paxInfant','phone','responsible','agency','tkt','pnrGds','pnrAirline','sector','airline','price','cost','profit','method','paid','due','status','ticketStatus','dueDate','note','companyId'];
   function expandSalesCloudDoc(id, data){
     const full = {};
     SALES_FIELD_ORDER.forEach(f => { full[f] = (data[f] !== undefined ? data[f] : ''); });
@@ -7872,6 +7888,17 @@ A.onChange(A.fillForm);
   }
   wireOtherToggle('f-platform', 'f-platform-other');
   wireOtherToggle('f-airline', 'f-airline-other');
+  // NDC platform: show a box for the airline whose NDC this booking was made on
+  function syncNdcBox(){
+    const b = $('f-ndc-airline'), p = $('f-platform'); if(!b || !p) return;
+    b.style.display = p.value === 'NDC' ? 'block' : 'none';
+    if(p.value !== 'NDC') b.value = '';
+  }
+  $('f-platform').addEventListener('change', () => { syncNdcBox(); if($('f-platform').value === 'NDC'){ const b = $('f-ndc-airline'); if(b && !b.value){ const a = $('f-airline'); if(a && a.value && a.value !== 'OTHER') b.value = a.value; } if(b) b.focus(); } });
+  function getNdcAirline(){
+    if($('f-platform').value !== 'NDC') return '';
+    return (val('f-ndc-airline') || getAirlineValue() || '').toUpperCase();
+  }
 
   function getPlatformValue(){
     const sel = $('f-platform');
@@ -8217,6 +8244,8 @@ A.onChange(A.fillForm);
       pnum: val('f-pnum'),
       ptype: '',
       platform: getPlatformValue(),
+      ndcAirline: getNdcAirline(),
+      agency: val('f-agency'),
       airline: getAirlineValue(),
       txn: type,
       oldTkt: '',
@@ -8562,7 +8591,7 @@ A.onChange(A.fillForm);
         <td class="mono">${esc(e.pnrAirline)}</td>
         <td>${formatPassengerNamesHTML(e.pname)}</td>
         <td class="ptc-col-secondary">${esc(e.ptype)}</td>
-        <td class="mono ptc-col-secondary">${esc(e.platform)}</td>
+        <td class="mono ptc-col-secondary">${esc(e.platform === 'NDC' && e.ndcAirline ? 'NDC (' + e.ndcAirline + ')' : e.platform)}${e.agency ? '<small style="display:block;font-family:inherit;color:var(--muted)">' + esc(e.agency) + '</small>' : ''}</td>
         <td class="mono">${esc(e.airline)}</td>
         <td><span class="ptc-tag" style="background:${color}">${e.txn}</span></td>
         <td class="mono">${fmtTicketListHTML(e.oldTkt)}</td>
@@ -8683,7 +8712,7 @@ A.onChange(A.fillForm);
     try{ if(window.__aimpReset) window.__aimpReset(); }catch(err){}
     try{ if(window.aeroCo) window.aeroCo.resetForm(); }catch(err){}
     setEntryContext('employment');
-    ['f-pnr-gds','f-pnr-air','f-pname','f-pnum','f-note','f-platform-other','f-airline-other',
+    ['f-pnr-gds','f-pnr-air','f-pname','f-pnum','f-note','f-platform-other','f-airline-other','f-agency','f-ndc-airline',
      'f-newtkt-t','f-sector-t','f-basefare-t','f-taxfare-t','f-discamt-t','f-markup-t','f-discpct-t','f-atp-t',
      'f-sector-b','f-basefare-b','f-taxfare-b','f-gross-b','f-net-b',
      'f-paidamt-t','f-dueamt-t','f-duedate-t','f-dueref-t','f-paychgpct-t','f-paychg-t',
@@ -8706,6 +8735,7 @@ A.onChange(A.fillForm);
     $('f-platform').value = '';
     $('f-airline').value = '';
     $('f-platform-other').style.display = 'none';
+    $('f-ndc-airline').style.display = 'none';
     $('f-airline-other').style.display = 'none';
     $('refund-negative-warning').style.display = 'none';
     $('refund-refoutfare-display').textContent = '0.00';
@@ -8784,6 +8814,9 @@ A.onChange(A.fillForm);
     setVal('f-pname', e.pname);
     setVal('f-pnum', e.pnum);
     setSelectOrOther('f-platform', 'f-platform-other', e.platform);
+    setVal('f-agency', e.agency || '');
+    setVal('f-ndc-airline', e.ndcAirline || '');
+    syncNdcBox();
     setSelectOrOther('f-airline', 'f-airline-other', e.airline);
     setVal('f-note', e.note);
     try{ if(window.aeroRefImg) window.aeroRefImg.set(e.refImgs); }catch(err){}
@@ -9055,7 +9088,7 @@ A.onChange(A.fillForm);
   });
 
   // ---- CSV import ----
-  const FIELD_ORDER = ['date','pnrGds','pnrAirline','pname','pnum','ptype','platform','airline','txn','oldTkt','newTkt','sector',
+  const FIELD_ORDER = ['date','pnrGds','pnrAirline','pname','pnum','ptype','platform','ndcAirline','agency','airline','txn','oldTkt','newTkt','sector',
                        'baseFare','taxFare','airlineTicketPrice','discount','discountAmount','markUp','markupAmount','totalFare',
                        'fareDiff','airlineCharge','svc','totalCollection','payableFare',
                        'refTotalFare','usedSegmentFare','usedSegmentTax','refTotalTax','refNonRefundTax','commissionAdj','svcApplied',
@@ -9066,7 +9099,7 @@ A.onChange(A.fillForm);
   const HEADER_TO_FIELD = {
     'WORKSPACE ID':'companyId','WORK CONTEXT':'workContext','DATE':'date','GDS PNR':'pnrGds','AIRLINE PNR':'pnrAirline','PNR':'pnrGds',
     'PASSENGER NAME':'pname','PASSENGER NUMBER':'pnum',
-    'PASSENGER TYPE':'ptype','PLATFORM':'platform','AIRLINE':'airline','TRANSACTION TYPE':'txn','OLD TKT NUMBER':'oldTkt',
+    'PASSENGER TYPE':'ptype','PLATFORM':'platform','NDC AIRLINE':'ndcAirline','AGENCY / REFERENCE':'agency','AGENCY':'agency','AIRLINE':'airline','TRANSACTION TYPE':'txn','OLD TKT NUMBER':'oldTkt',
     'NEW TKT NUMBER':'newTkt','SECTOR':'sector',
     'BASE FARE':'baseFare','TAX FARE':'taxFare','AIRLINE TICKET PRICE':'airlineTicketPrice','DISCOUNT':'discount','DISCOUNT (LEGACY)':'discount',
     'DISCOUNT AMOUNT':'discountAmount',
@@ -9422,7 +9455,8 @@ A.onChange(A.fillForm);
       ['Passenger', e.pname],
       ['GDS PNR', e.pnrGds],
       ['Airline PNR', e.pnrAirline],
-      ['Platform', e.platform],
+      ['Platform', e.platform === 'NDC' && e.ndcAirline ? 'NDC (' + e.ndcAirline + ')' : e.platform],
+      ['Agency / Reference', e.agency],
       ['Airline', e.airline],
     ];
     if(e.txn === 'Booking'){
@@ -10163,6 +10197,7 @@ A.onChange(A.fillForm);
       paxInfant: parseInt($('s-pax-inf').value, 10) || 0,
       phone: salesVal('s-phone'),
       responsible: salesVal('s-responsible'),
+      agency: salesVal('s-agency'),
       tkt: salesVal('s-tkt').toUpperCase(),
       pnrGds: salesVal('s-pnr-gds').toUpperCase(),
       pnrAirline: salesVal('s-pnr-air').toUpperCase(),
@@ -10195,7 +10230,7 @@ A.onChange(A.fillForm);
   }
 
   function clearSaleForm(){
-    ['s-pname','s-phone','s-responsible','s-tkt','s-pnr-gds','s-pnr-air','s-sector','s-airline','s-price','s-cost','s-paid','s-duedate','s-note']
+    ['s-pname','s-phone','s-responsible','s-agency','s-tkt','s-pnr-gds','s-pnr-air','s-sector','s-airline','s-price','s-cost','s-paid','s-duedate','s-note']
       .forEach(id => { const el = $(id); if(el) el.value = ''; });
     if(salesTktChips) salesTktChips.setTickets([]);
     if($('s-tkt-input')) $('s-tkt-input').value = '';
@@ -10339,7 +10374,7 @@ A.onChange(A.fillForm);
       const badgeIcon = s.status === 'PAID' ? '✅' : s.status === 'PARTIAL' ? '🕒' : s.status === 'DUE' ? '⚠️' : '—';
       const fields = [
         ['Date', s.date], ['Passengers', paxSummary(s)], ['Contact', s.phone],
-        ['Responsible Person', s.responsible],
+        ['Responsible Person', s.responsible], ['Agency / Reference', s.agency],
         ['GDS PNR', s.pnrGds], ['Airline PNR', s.pnrAirline], ['Ticket No.', fmtTicketList(s.tkt)],
         ['Sector', s.sector], ['Airline', s.airline], ['Payment Method', s.method],
         ['Due Date', s.dueDate], ['Note', s.note],
@@ -10581,6 +10616,7 @@ A.onChange(A.fillForm);
     syncMethodChips();
     $('s-duedate').value = s.dueDate || '';
     $('s-note').value = s.note || '';
+    if($('s-agency')) $('s-agency').value = s.agency || '';
     recalcSale();
   }
 
@@ -10704,7 +10740,7 @@ A.onChange(A.fillForm);
   $('btn-sales-export').addEventListener('click', () => {
     if(typeof XLSX === 'undefined'){ toast('Export library failed to load — check your internet connection.'); return; }
     const cols = [
-      ['DATE','date'], ['CUSTOMER NAME','pname'], ['ADULT','paxAdult'], ['CHILD','paxChild'], ['INFANT','paxInfant'], ['CONTACT','phone'], ['RESPONSIBLE PERSON','responsible'], ['TICKET NUMBER','tkt'],
+      ['DATE','date'], ['CUSTOMER NAME','pname'], ['ADULT','paxAdult'], ['CHILD','paxChild'], ['INFANT','paxInfant'], ['CONTACT','phone'], ['RESPONSIBLE PERSON','responsible'], ['AGENCY / REFERENCE','agency'], ['TICKET NUMBER','tkt'],
       ['GDS PNR','pnrGds'], ['AIRLINE PNR','pnrAirline'],
       ['SECTOR','sector'], ['AIRLINE','airline'], ['SELLING PRICE','price'], ['NET COST','cost'],
       ['PROFIT','profit'], ['PAYMENT METHOD','method'], ['AMOUNT PAID','paid'], ['AMOUNT DUE','due'],
@@ -13678,14 +13714,14 @@ function prSum(l,f){return l.reduce(function(a,x){return a+prN(f(x))},0)}
 function prTile(k,label,n,sub,c){var z=!n;return'<button type="button" class="pr-t'+(PR.open===k?' on':'')+(z?' zero':'')+'" style="--c:'+c+'" data-pr="tile" data-k="'+k+'" aria-pressed="'+(PR.open===k)+'"><span class="pr-tl"><i></i>'+label+'</span><b>'+n+'</b><small>'+sub+'</small></button>'}
 function prChip(t,c){return'<span class="pr-st" style="--c:'+c+'">'+esc(t)+'</span>'}
 function prFirst(v){var a=String(v||'').split(',');return a[0].trim()?'TKT '+esc(a[0].trim())+(a.length>1?' +'+(a.length-1):''):''}
-function prDet(ag,ref,dt){var h=function(l,v,c){return'<span class="pr-dt'+(v?'':' empty')+'"><em>'+l+'</em> '+(v?esc(v):'Not set')+'</span>'};return'<small class="pr-det">'+h('Agency',ag)+h('Ref',ref)+h('Last date',dt)+'</small>'}
+function prDet(ag,ref,dt){var h=function(l,v,c){return'<span class="pr-dt'+(v?'':' empty')+'"><em>'+l+'</em> '+(v?esc(v):'Not set')+'</span>'};return'<small class="pr-det">'+h('Agency / Ref',ag)+h('Pay ref',ref)+h('Last date',dt)+'</small>'}
 function prRow(src,i,who,pnr,tkt,extra,chip,amt,det){var meta=['<span class="mono">'+esc(pnr||'—')+'</span>'];var t=prFirst(tkt);if(t)meta.push(t);if(extra)meta.push(extra);
  return'<div class="pr-r" role="button" tabindex="0" data-pr="row" data-src="'+src+'" data-i="'+i+'"><span class="pr-who"><b>'+esc(who)+'</b><small>'+meta.join(' · ')+'</small>'+(det||'')+'</span><span class="pr-side"><span class="pr-amt">'+prM(amt)+'</span>'+chip+'</span><span class="pr-chev" aria-hidden="true">›</span></div>'}
-function prAgency(e){try{var c=CO();var w=c&&c.of?c.of(e):(e.company||'');return String(w&&w.name?w.name:w||e.company||'').trim()}catch(x){return String((e&&e.company)||'').trim()}}
+function prAgency(e){return String((e&&e.agency)||'').trim()}
 function prRows(d){var q=PR.q.trim().toUpperCase(),k=PR.open,l,hit=function(x){return!q||[x.who,x.pnr,x.tkt,x.e.pnrAirline,prAgency(x.e),x.e.dueRef].join(' ').toUpperCase().indexOf(q)>=0};
  if(k==='due'||k==='over'){l=(k==='over'?d.over:d.due).filter(hit);
   if(!l.length)return'<div class="pr-none">'+(q?'No payment dues match this search.':'No payment dues. All collected.')+'</div>';
-  return l.map(function(x){return prRow(x.src,x.i,x.who,x.pnr,x.tkt,x.src==='s'?'Revenue Desk':'',prChip(prLbl(x.st,x.date),PRC[x.st.k]),x.amt,prDet(prAgency(x.e),x.src==='t'?(x.e.dueRef||''):(x.e.dueRef||''),x.date))}).join('')}
+  return l.map(function(x){return prRow(x.src,x.i,x.who,x.pnr,x.tkt,x.src==='s'?'Revenue Desk':'',prChip(prLbl(x.st,x.date),PRC[x.st.k]),x.amt,prDet(prAgency(x.e),x.e.dueRef||'',x.date))}).join('')}
  l=(k==='rpend'?d.rpend:k==='radj'?d.radj:d.rdone).filter(hit);
  if(!l.length)return'<div class="pr-none">'+(q?'No refunds match this search.':'Nothing here right now.')+'</div>';
  return l.map(function(x){var c=x.st==='Refunded'?'#16875A':x.st==='Pending Adj.'?'#7C3AED':'#B7791F';return prRow('r',x.i,x.who,x.pnr,x.tkt,x.e.date?esc(x.e.date):'',prChip(x.st==='Refund Pending'?'Awaiting airline':x.st==='Pending Adj.'?'Adjustment due':'Completed',c),x.e.refundCharge)}).join('')}
@@ -13704,7 +13740,7 @@ function prF(l,v){return v===''||v==null?'':'<div><span>'+l+'</span><b>'+(typeof
 function prOpen(src,i){var e,body,title,foot='';prClose();
  if(src==='r'){e=E()[i];if(!e)return;var st=status(e);title='Refund Details';
   body='<div class="wr-ids"><div><span>PNR</span><b class="mono" style="font-size:16px">'+esc(e.pnrGds||'—')+'</b></div><div><span>Airline PNR</span><b class="mono">'+esc(e.pnrAirline||'—')+'</b></div><div><span>Status</span>'+pill(st==='Refund Pending'?'Awaiting airline':st==='Pending Adj.'?'Adjustment due':'Completed',st==='Refunded'?'#16875A':'#C2410C')+'</div></div>'
-   +'<div class="wr-card" style="margin:0"><h3>Refund summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Ticket(s)',e.oldTkt||e.newTkt||'')+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF('Refund type',e.refundType||'')+prF('Refundable fare',prN(e.refundableFare))+prF('Refundable tax',prN(e.refundableTax))+prF('Airline charge',prN(e.airlineCharge))+prF('Airline refund',prN(e.airlineRefund))+prF('Service charge',prN(e.svc))+prF('Client refund',prN(e.refundCharge))+prF('Entry date',e.date||'')+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Refund summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Agency / Reference',e.agency||'')+prF('Ticket(s)',e.oldTkt||e.newTkt||'')+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF('Refund type',e.refundType||'')+prF('Refundable fare',prN(e.refundableFare))+prF('Refundable tax',prN(e.refundableTax))+prF('Airline charge',prN(e.airlineCharge))+prF('Airline refund',prN(e.airlineRefund))+prF('Service charge',prN(e.svc))+prF('Client refund',prN(e.refundCharge))+prF('Entry date',e.date||'')+'</div></div>'
    +'<div class="wr-card" style="margin:0"><h3>Update refund</h3><div class="pr-form">'
    +'<label>Airline refund status<select id="pr-rs"><option value="PENDING"'+(e.refundStatus==='PENDING'?' selected':'')+'>Pending — awaiting airline</option><option value="REFUNDED"'+(e.refundStatus!=='PENDING'?' selected':'')+'>Refunded — airline paid</option></select></label>'
    +'<label>Refund / adjustment given to client<select id="pr-ag"><option value="NO"'+(e.adjustmentGiven!=='YES'?' selected':'')+'>No — not given yet</option><option value="YES"'+(e.adjustmentGiven==='YES'?' selected':'')+'>Yes — given</option></select></label>'
@@ -13716,7 +13752,7 @@ function prOpen(src,i){var e,body,title,foot='';prClose();
       due=t?prN(e.dueAmount):prN(e.due),paid=t?(e.payStatus==='FULL_DUE'?0:prN(e.paidAmount)):prN(e.paid),
       ds=e.dueDate||'',stt=prState(ds),tk=t?(e.newTkt||''):(e.tkt||'');
   body='<div class="wr-ids"><div><span>PNR</span><b class="mono" style="font-size:16px">'+esc(e.pnrGds||'—')+'</b></div><div><span>Airline PNR</span><b class="mono">'+esc(e.pnrAirline||'—')+'</b></div><div><span>Payment</span>'+pill(t?(e.payStatus==='FULL_DUE'?'Full due':'Partial payment'):(e.status==='DUE'?'Full due':'Partial payment'),'#C2410C')+'</div><div><span>Due date</span>'+pill(prLbl(stt,ds),PRC[stt.k])+'</div></div>'
-   +'<div class="wr-card" style="margin:0"><h3>Payment summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Ticket(s)',tk)+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF(t?'Payable fare':'Selling price',basis)+prF('Received so far',paid)+'<div><span><b>Due balance</b></span><b style="color:#B42318">'+prM(due)+'</b></div>'+prF('Due date',ds)+prF('Payment reference',t?(e.dueRef||''):'')+(!t?prF('Responsible',e.responsible||''):'')+prF('Entry date',e.date||'')+'</div></div>'
+   +'<div class="wr-card" style="margin:0"><h3>Payment summary</h3><div class="wr-ps">'+prF('Passenger(s)',e.pname||'')+prF('Ticket(s)',tk)+prF('Route',e.sector||'')+prF('Airline',e.airline||'')+prF(t?'Payable fare':'Selling price',basis)+prF('Received so far',paid)+'<div><span><b>Due balance</b></span><b style="color:#B42318">'+prM(due)+'</b></div>'+prF('Due date',ds)+prF('Agency / Reference',e.agency||'')+prF('Payment reference',t?(e.dueRef||''):'')+(!t?prF('Responsible',e.responsible||''):'')+prF('Entry date',e.date||'')+'</div></div>'
    +'<div class="wr-card" style="margin:0"><h3>Update payment</h3><div class="pr-form">'
    +'<label>Amount received now<input type="number" id="pr-amt" step="0.01" min="0" max="'+due+'" placeholder="max '+due+'"></label>'
    +'<label>Payment reference (optional)<input type="text" id="pr-ref" value="'+esc(t?(e.dueRef||''):'')+'" placeholder="bKash / bank / receipt no."></label>'
@@ -13863,7 +13899,7 @@ function openDetail(i){var e=E()[i];if(!e)return;closeDetail();var st=status(e),
  var b=document.createElement('div');b.id='wr-detail-back';b.className='wr-back wr';b.innerHTML='<div class="wr-detail" role="dialog" aria-modal="true" aria-label="Record details"><div class="wr-dh"><div><button type="button" data-act="dclose">← Back to list</button> <h3 style="display:inline;margin-left:10px">Record Details</h3></div><div style="display:flex;gap:8px"><button type="button" data-act="dedit" data-i="'+i+'">Edit</button><button type="button" class="del" data-act="ddel" data-i="'+i+'">Delete</button></div></div><div class="wr-db"><div class="wr-card" style="margin:0"><div class="wr-ids"><div><span>PNR</span><b class="mono" style="font-size:16px">'+esc(e.pnrGds)+'</b></div><div><span>Airline PNR</span><b class="mono">'+esc(e.pnrAirline||'—')+'</b></div><div><span>Type</span>'+pill(e.txn,TC[e.txn]||'#475569')+'</div><div><span>Status</span>'+pill(st,SC[st]||'#475569')+'</div><div><span>Date</span><b>'+fmtD(e.date)+'</b></div><div><span>Airline</span><b>'+esc(e.airline||'—')+'</b></div><div><span>Route</span><b>'+esc(e.sector||'—')+'</b></div></div></div>'
   +'<div class="wr-two"><div class="wr-card" style="margin:0"><h3>Passengers ('+m+')</h3><div class="wr-tw"><table style="min-width:0"><thead><tr><th>#</th><th>Name</th><th>'+(e.txn==='Ticketing'||e.txn==='Reissue'?'New ticket':'Ticket')+'</th></tr></thead><tbody>'+(pr||'<tr><td colspan="3">—</td></tr>')+'</tbody></table></div>'+(old.length?'<p class="wr-sub">Old ticket(s): <span class="mono">'+esc(old.join(', '))+'</span></p>':'')+'</div>'
   +'<div class="wr-card" style="margin:0"><h3>Financial Summary</h3><div class="wr-ps">'+(fin||'<div><span>No financial fields</span></div>')+'</div></div></div>'
-  +'<div class="wr-card" style="margin:0"><h3>Other details</h3><div class="wr-ps">'+frow('Company',coOf(e))+frow('Platform',e.platform)+frow('Passenger number',e.pnum)+frow('Recorded on',e.createdAt?fmtD(String(e.createdAt).slice(0,10)):'')+frow('Remarks',e.note)+'</div></div></div></div>';
+  +'<div class="wr-card" style="margin:0"><h3>Other details</h3><div class="wr-ps">'+frow('Company',coOf(e))+frow('Agency / Reference',e.agency)+frow('Platform',e.platform==='NDC'&&e.ndcAirline?'NDC ('+e.ndcAirline+')':e.platform)+frow('Passenger number',e.pnum)+frow('Recorded on',e.createdAt?fmtD(String(e.createdAt).slice(0,10)):'')+frow('Remarks',e.note)+'</div></div></div></div>';
  document.body.appendChild(b)}
 document.addEventListener('click',function(ev){var t=ev.target;if(t.id==='wr-detail-back'){closeDetail();return}var a=t.closest&&t.closest('#wr-detail-back [data-act]');if(!a)return;var i=+a.dataset.i;
  if(a.dataset.act==='dclose')closeDetail();
