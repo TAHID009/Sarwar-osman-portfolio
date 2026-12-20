@@ -3659,6 +3659,11 @@ html[data-theme="dark"] .wctx{background:var(--card);border-color:var(--ao-soft)
 #aero-pax .px-st-soon{background:rgba(217,154,0,.16);color:#8A5A00;border-color:rgba(217,154,0,.4)}
 #aero-pax .px-st-exp{background:rgba(180,35,24,.12);color:#B42318;border-color:rgba(180,35,24,.3)}
 #aero-pax .px-warn{border-color:#D99A00!important;background:rgba(217,154,0,.12)!important}
+#aero-pax .px-scan{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1.5px dashed #9FD3D8;background:#F2FAFB;border-radius:10px;padding:12px 14px;margin:6px 0 12px;cursor:pointer}
+#aero-pax .px-scan.drag{background:#DDF3F5;border-color:#0E9AA7}
+#aero-pax .px-scan-t{flex:1 1 260px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}#aero-pax .px-scan-t span{color:var(--muted,#667085);font-size:12px}
+#aero-pax .px-scan .px-hint{flex:1 1 100%;margin:0}#aero-pax .px-scan.busy .px-btn{opacity:.6;pointer-events:none}
+html[data-theme="dark"] #aero-pax .px-scan{background:#10282B;border-color:#1F6068}
 #aero-pax .px-auto{font-size:10.5px;font-weight:700;color:#0E9AA7;margin-left:6px}#aero-pax .px-w{color:#B7791F;font-size:12px;margin-top:4px}
 #aero-toast{z-index:99999}
 @media (max-width:640px){#aero-pax .px-hero{padding:14px}#aero-pax .px-hero-act,#aero-pax .px-hero-act .px-btn{width:100%}}
@@ -5321,6 +5326,11 @@ html.aero-boot #aero-boot{display:flex}
 <label>Department<input id="px-dept" autocomplete="off"></label>
 <label>Billing Company<input id="px-co" autocomplete="off"></label></div>
 <div class="px-sec">Passport Details</div>
+<div id="px-scan" class="px-scan" tabindex="0" role="button" aria-label="Upload or drop a passport image">
+<input type="file" id="px-img" accept="image/jpeg,image/png" hidden>
+<div class="px-scan-t"><b>Read from passport image</b><span>Upload, drop or paste (Ctrl+V) a JPG / PNG of the photo page. The details are read on this device and filled in below; the image is not saved.</span></div>
+<button type="button" id="px-img-btn" class="px-btn">Upload passport image</button>
+<div id="px-scan-st" class="px-hint" aria-live="polite"></div></div>
 <div class="px-grid">
 <label>Passport Number<input id="px-pp" autocomplete="off" style="text-transform:uppercase"></label>
 <label>Nationality<input id="px-nat" autocomplete="off"></label>
@@ -15480,6 +15490,59 @@ $('px-mrz-go').onclick=function(){var r=paxParse($('px-mrz').value),rv=$('px-rev
  if(!r){rv.innerHTML='<div class="px-w">Could not read the passport. Retake the photo flat, well lit, with both bottom lines visible. (Pasted text needs two lines of exactly 44 characters.)</div>';return}
  var set=function(k,v,w){var e=$(F[k]);if(v){e.value=v}e.classList.toggle('px-warn',!!w);return v?'<div>'+esc(e.parentNode.firstChild.textContent.trim())+'<span class="px-auto">Auto-filled</span>'+(w?'<div class="px-w">Please verify this value against the passport.</div>':'')+'</div>':''};
  rv.innerHTML=set('name',r.name,false)+set('passportNo',r.pp,r.warn.pp)+set('nationality',r.natName,false)+set('dob',r.dob,r.warn.dob)+set('expiry',r.exp,r.warn.exp)+(r.warn.all?'<div class="px-w">The overall check digit did not match; please verify every filled value against the passport.</div>':'')+'<div class="px-hint">Nothing is saved until you press SAVE.</div>'};
+
+/* ---- passport image reader (OCR runs in the browser; image is never stored) ---- */
+(function(){
+var box=$('px-scan'),inp=$('px-img'),st=$('px-scan-st'),worker=null,loading=null,MONS={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+if(!box||!inp)return;
+function msg(t,warn){st.textContent=t;st.style.color=warn?'#B7791F':''}
+function loadTess(){if(window.Tesseract)return Promise.resolve();
+ return new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the text reader. Check your internet connection and try again.'))};document.head.appendChild(s)})}
+function getWorker(){if(worker)return Promise.resolve(worker);
+ if(!loading)loading=loadTess().then(function(){return Tesseract.createWorker('eng',1,{logger:function(m){if(m.status==='recognizing text'&&m.progress!=null)msg('Reading… '+Math.round(m.progress*100)+'%')}})}).then(function(w){worker=w;return w}).catch(function(e){loading=null;throw e});
+ return loading}
+function loadImg(f){return(window.createImageBitmap?createImageBitmap(f,{imageOrientation:'from-image'}):Promise.reject()).catch(function(){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=no;i.src=URL.createObjectURL(f)})})}
+function crop(img,y0,w){var iw=img.width,ih=img.height,sy=Math.round(ih*y0),sh=ih-sy,sc=Math.min(2.5,w/iw),c=document.createElement('canvas');c.width=Math.round(iw*sc);c.height=Math.round(sh*sc);
+ var x=c.getContext('2d');x.drawImage(img,0,sy,iw,sh,0,0,c.width,c.height);
+ var d=x.getImageData(0,0,c.width,c.height),a=d.data,mn=255,mx=0,i,g;for(i=0;i<a.length;i+=4){g=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
+ var r=(mx-mn)||1;for(i=0;i<a.length;i+=4){g=(a[i]-mn)*255/r;g=g<110?g*.6:Math.min(255,g*1.25);a[i]=a[i+1]=a[i+2]=g}x.putImageData(d,0,0);return c}
+function clean(l){return l.toUpperCase().replace(/[«‹〈＜]/g,'<').replace(/[^A-Z0-9<]/g,'')}
+function fit(l,n){return l.length>n?l.slice(0,n):l+'<'.repeat(n-l.length)}
+/* pick the two MRZ lines out of noisy OCR text */
+window.paxMrzFromText=function(t){var L=String(t||'').split(/\r?\n/).map(clean).filter(function(x){return x.length>=28});if(L.length<2)return null;
+ var i=-1,k;for(k=0;k<L.length-1;k++){if(/^P[<K]/.test(L[k])||/^P[A-Z]{3}/.test(L[k])&&L[k].indexOf('<<')>0){i=k;break}}
+ if(i<0)i=L.length-2;var a=L[i],b=L[i+1];if(!/^P/.test(a))a='P'+a.slice(1);
+ a=a.replace(/[K<]{4,}$/,function(m){return'<'.repeat(m.length)});
+ return fit(a,44)+'\n'+fit(b,44)};
+function score(r){if(!r)return-1;return(r.ok.pp?1:0)+(r.ok.dob?1:0)+(r.ok.exp?1:0)+(r.ok.comp?2:0)}
+/* issue date is not in the MRZ: look for dates in the printed text and keep one that fits a 5/10-year passport */
+window.paxIssueFromText=function(t,r){if(!r||!r.exp||!r.dob)return'';var T=String(t||'').toUpperCase(),re=/(\d{1,2})\s*[\/\-. ]?\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*[\s\/]*(?:[A-Z]{3}[\s\/]*)?(\d{4})/g,m,c=[];
+ while((m=re.exec(T))){var iso=m[3]+'-'+('0'+MONS[m[2]]).slice(-2)+'-'+('0'+m[1]).slice(-2);if(iso!==r.dob&&iso!==r.exp&&c.indexOf(iso)<0)c.push(iso)}
+ var e=new Date(r.exp+'T00:00:00Z'),best='';c.forEach(function(d){var y=(e-new Date(d+'T00:00:00Z'))/31557600000;if(y>=4.5&&y<=10.2&&d>r.dob&&(!best||d>best))best=d});return best};
+async function run(f){
+ if(!f)return;if(!/^image\/(jpeg|png)$/.test(f.type)){msg('Please choose a JPG or PNG image.',1);return}
+ if(f.size>15*1024*1024){msg('Image is too large (max 15 MB).',1);return}
+ box.classList.add('busy');
+ try{msg('Loading text reader (first time takes a few seconds)…');var w=await getWorker(),img=await loadImg(f),best=null,bestTxt='',tries=[.72,.6,.5];
+  await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',tessedit_pageseg_mode:'6'});
+  for(var k=0;k<tries.length;k++){msg('Reading the machine-readable lines…');var res=await w.recognize(crop(img,tries[k],2000)),t=paxMrzFromText(res.data.text);if(!t)continue;var r=paxParse(t);if(!best||score(r)>score(best.r)||(!best.r&&r))best={t:t,r:r};if(r&&score(r)>=5)break}
+  if(!best){msg('Could not find the two lines at the bottom of the photo page. Retake the photo flat and well lit with both bottom lines visible, or paste the MRZ text below.',1);return}
+  $('px-mrz').value=best.t;var det=document.querySelector('#aero-pax .px-mrz');if(det)det.open=true;
+  var r2=best.r;if(r2){$('px-mrz-go').onclick();
+   try{msg('Looking for the issue date…');await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'});var full=await w.recognize(crop(img,0,2400)),iss=paxIssueFromText(full.data.text,r2);
+    if(iss){var e=$(F.issue);e.value=iss;e.classList.add('px-warn');$('px-rev').insertAdjacentHTML('afterbegin','<div>Passport Issue Date<span class="px-auto">Auto-filled</span><div class="px-w">Read from the printed text, not the machine-readable lines. Please verify.</div></div>')}}catch(e2){}
+   msg(score(r2)>=5?'Done. Please check the filled values, then press Save Passenger.':'Read, but some check digits did not match. Please verify every value against the passport.',score(r2)<5)}
+  else{msg('The lines were found but could not be read reliably. Correct them in the MRZ box below, then press Read MRZ.',1)}
+ }catch(e){msg((e&&e.message)||'Could not read the image.',1)}finally{box.classList.remove('busy');inp.value=''}}
+$('px-img-btn').onclick=function(e){e.stopPropagation();inp.click()};
+box.addEventListener('click',function(e){if(e.target===box||e.target.closest('.px-scan-t'))inp.click()});
+box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+inp.addEventListener('change',function(){run(inp.files&&inp.files[0])});
+['dragenter','dragover'].forEach(function(n){box.addEventListener(n,function(e){e.preventDefault();box.classList.add('drag')})});
+['dragleave','drop'].forEach(function(n){box.addEventListener(n,function(e){e.preventDefault();box.classList.remove('drag')})});
+box.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];run(f)});
+document.addEventListener('paste',function(e){if(!root.classList.contains('pax-active'))return;var it=[].slice.call((e.clipboardData&&e.clipboardData.items)||[]).filter(function(x){return/^image\//.test(x.type)})[0];if(it){e.preventDefault();run(it.getAsFile())}});
+})();
 /* ---- navigation hook (adds a class only; existing handlers untouched) ---- */
 var nb=document.querySelector('#ptc-nav [data-aero="passengers"]'),all=[].slice.call(document.querySelectorAll('#ptc-nav .ptc-nav-btn'));
 function mark(){if(!root.classList.contains('pax-active'))return;all.forEach(function(b){b.classList.toggle('active',b===nb)})}
