@@ -3668,6 +3668,8 @@ html[data-theme="dark"] #aero-pax .px-scan{background:#10282B;border-color:#1F60
 #aero-pax .px-thumbwrap img{width:120px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #B8C4D2;cursor:zoom-in;background:#fff}
 #aero-pax .px-thumb-t{display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:12.5px}#aero-pax .px-thumb-t span{font-size:12px;color:var(--muted,#667085)}
 #aero-pax .px-thumb-t .px-btn{min-height:30px;padding:5px 12px;margin-top:4px}
+#aero-pax .px-editbar{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:#FFF6E5;border:1px solid #F2D49B;color:#8A5A00;font-size:12.5px;font-weight:600}#aero-pax .px-editbar[hidden]{display:none}
+#aero-pax .px-rowbtns{display:flex;gap:6px;white-space:nowrap}#aero-pax .px-act{border:1px solid #C9D3E0;background:#fff;color:#1F3A5F;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}#aero-pax .px-act:hover{background:#EEF3FA}#aero-pax .px-act.del{color:#B42318;border-color:#F3C1BC}#aero-pax .px-act.del:hover{background:#FEECEA}
 #aero-pax .px-pc{border:1px solid #9FD3D8;background:#F2FAFB;color:#0E7C86;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}#aero-pax .px-pc:hover{background:#DDF3F5}
 #px-lb{position:fixed;inset:0;z-index:100000;background:rgba(10,18,30,.86);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px}
 #px-lb.on{display:flex}#px-lb .lb-box{max-width:96vw;max-height:80vh;overflow:auto;border-radius:8px;background:#111}
@@ -5349,6 +5351,7 @@ html.aero-boot #aero-boot{display:flex}
 <label>Passport Issue Date<input id="px-iss" type="date"></label>
 <label>Passport Expiry Date<input id="px-exp" type="date"></label></div>
 <label style="display:block;margin-top:10px">Note<textarea id="px-note" rows="2"></textarea></label>
+<div id="px-editbar" class="px-editbar" hidden></div>
 <div class="px-actions"><button type="button" id="px-save" class="px-btn">Save Passenger</button><button type="button" id="px-clear" class="px-btn alt">Clear Form</button><span class="px-hint">Ctrl+Enter saves</span></div></div>
 <div class="aset-card"><h3>Passenger Database</h3>
 <div class="px-filters"><input id="px-q" placeholder="Search name, phone, passport, company" aria-label="Search"><select id="px-fd" aria-label="Department"><option value="">All departments</option></select><select id="px-fc" aria-label="Billing company"><option value="">All billing companies</option></select><select id="px-fn" aria-label="Nationality"><option value="">All nationalities</option></select><label class="px-dl">Entry from<input id="px-from" type="date"></label><label class="px-dl">Entry to<input id="px-to" type="date"></label><button type="button" id="px-csv" class="px-btn alt">Export CSV</button></div>
@@ -15424,7 +15427,7 @@ function paxParse(text){
 var root=document.getElementById('ptc-root'),$=function(i){return document.getElementById(i)};
 if(!root||!$('aero-pax'))return;
 var COLL='work_record_passengers',CNT='work_record_counters',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-var rows=[],unsub=null,uid=null,saving=false,sortK='sl',sortD=-1,page=0,PS=25,pxImg='',IMGC='work_record_passenger_images';
+var rows=[],unsub=null,uid=null,saving=false,sortK='sl',sortD=-1,page=0,PS=25,pxImg='',IMGC='work_record_passenger_images',editId='',origImg='';
 var COLS=[['sl','SL'],['name','Passenger Name'],['phone','Phone Number'],['dept','Department'],['billingCompany','Billing Company'],['passportNo','Passport Number'],['nationality','Nationality'],['dob','Date of Birth'],['issue','Passport Issue Date'],['expiry','Passport Expiry Date'],['note','Note'],['entryAt','Entry Date']];
 var DATEK={dob:1,issue:1,expiry:1,entryAt:1};
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -15440,24 +15443,45 @@ function validate(v){
  for(var i=0;i<ds.length;i++){var x=v[ds[i][0]];if(x&&(!/^\d{4}-\d{2}-\d{2}$/.test(x)||isNaN(Date.parse(x))))return{id:F[ds[i][0]],msg:ds[i][1]+' is not a valid date.'}}
  if(v.issue&&v.expiry&&v.expiry<=v.issue)return{id:F.expiry,msg:'Passport Expiry Date must be after the Issue Date.'};
  return null}
-function clearForm(){pxImg='';var tw0=$('px-thumbwrap');if(tw0)tw0.hidden=true;var st0=$('px-scan-st');if(st0)st0.textContent='';Object.keys(F).forEach(function(k){var e=$(F[k]);e.value='';e.classList.remove('px-warn')});$(F.name).focus()}
+function setEdit(r){editId=r?r._id:'';var b=$('px-editbar'),sv=$('px-save');if(b){b.hidden=!r;b.textContent=r?'Editing passenger #'+(r.sl||'')+' — '+(r.name||'')+'. Change what is needed and press Save Changes, or Clear Form to cancel.':''}if(sv)sv.textContent=r?'Save Changes':'Save Passenger'}
+function clearForm(){setEdit(null);origImg='';pxImg='';var tw0=$('px-thumbwrap');if(tw0)tw0.hidden=true;var st0=$('px-scan-st');if(st0)st0.textContent='';Object.keys(F).forEach(function(k){var e=$(F[k]);e.value='';e.classList.remove('px-warn')});$(F.name).focus()}
 function openLb(src,cap){var b=$('px-lb');if(!b){b=document.createElement('div');b.id='px-lb';b.innerHTML='<div class="lb-box"><img alt="Passport copy"></div><div class="lb-cap"></div><div class="lb-bar"><a download="passport.jpg" target="_blank" rel="noopener">Download</a><button type="button">Close</button></div>';document.body.appendChild(b);
  var im=b.querySelector('img');im.onclick=function(e){e.stopPropagation();im.classList.toggle('z')};b.onclick=function(e){if(e.target===b||e.target.tagName==='BUTTON')b.classList.remove('on')};document.addEventListener('keydown',function(e){if(e.key==='Escape')b.classList.remove('on')})}
  var im2=b.querySelector('img');im2.classList.remove('z');im2.src=src;b.querySelector('.lb-cap').textContent=cap||'';var a=b.querySelector('a');a.href=src;a.download=((cap||'passport').replace(/[^\w.-]+/g,'_')||'passport')+'.jpg';b.classList.add('on')}
 function getDb(){try{if(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser)return firebase.firestore()}catch(e){}return null}
+function putImg(db,id,v,st){var im=pxImg;
+ if(im===origImg)return Promise.resolve();
+ if(!im)return db.collection(IMGC).doc(id).delete().catch(function(){}).then(function(){return db.collection(COLL).doc(id).update({passportImg:firebase.firestore.FieldValue.delete()}).catch(function(){})});
+ return db.collection(IMGC).doc(id).set({img:im,name:v.name,passportNo:v.passportNo,companyId:st.companyId,at:new Date().toISOString()}).catch(function(){return db.collection(COLL).doc(id).update({passportImg:im})}).catch(function(){say('Saved, but the passport copy could not be stored.')})}
 function save(){
  if(saving)return;var v=read(),er=validate(v);
  if(er){say(er.msg);$(er.id).focus();return}
  var db=getDb();if(!db){say('Not connected to Firebase yet - nothing was saved.');return}
+ var st=window.aeroWs?aeroWs.stamp():{companyId:'',company:''};
+ if(editId){saving=true;$('px-save').disabled=true;var id=editId;
+  db.collection(COLL).doc(id).update(Object.assign({},v,{hasImg:!!pxImg,updatedAt:new Date().toISOString()}))
+   .then(function(){return putImg(db,id,v,st)}).then(function(){say('Passenger updated.');clearForm()})
+   .catch(function(e){console.error(e);say(e&&e.code==='permission-denied'?'Firebase rules block updating "'+COLL+'" - nothing was changed.':'Could not update - nothing was changed.')})
+   .then(function(){saving=false;$('px-save').disabled=false});return}
  if(rows.some(function(r){return norm(r.name)===norm(v.name)&&String(r.phone)===v.phone})&&!confirm('A passenger with the same name and phone number already exists. Save again anyway?'))return;
  saving=true;$('px-save').disabled=true;
- var st=window.aeroWs?aeroWs.stamp():{companyId:'',company:''},cRef=db.collection(CNT).doc('passengers_'+(st.companyId||'default')),pRef=db.collection(COLL).doc();
+ var cRef=db.collection(CNT).doc('passengers_'+(st.companyId||'default')),pRef=db.collection(COLL).doc();
  db.runTransaction(function(t){return t.get(cRef).then(function(c){var n=((c.exists&&c.data().n)||0)+1;t.set(cRef,{n:n});t.set(pRef,Object.assign({sl:n,entryAt:new Date().toISOString()},v,{companyId:st.companyId,company:st.company,hasImg:!!pxImg}))})})
- .then(function(){var im=pxImg;if(!im)return;return db.collection(IMGC).doc(pRef.id).set({img:im,name:v.name,passportNo:v.passportNo,companyId:st.companyId,at:new Date().toISOString()}).catch(function(){return pRef.update({passportImg:im})}).catch(function(){say('Passenger saved, but the passport copy could not be stored.')})})
+ .then(function(){origImg='';return putImg(db,pRef.id,v,st)})
  .then(function(){say('Passenger information saved successfully!');clearForm()})
  .catch(function(e){console.error(e);say(e&&e.code==='permission-denied'?'Firebase rules block "'+COLL+'" or "'+CNT+'" - nothing was saved.':'Could not save to Firebase - nothing was saved.')})
  .then(function(){saving=false;$('px-save').disabled=false});
 }
+function startEdit(r){clearForm();Object.keys(F).forEach(function(k){$(F[k]).value=r[k]||''});setEdit(r);
+ var win=document.getElementById('aero-pax');if(win)win.scrollIntoView({behavior:'smooth',block:'start'});
+ var tw=$('px-thumbwrap');
+ if(r.passportImg){pxImg=origImg=r.passportImg;$('px-thumb').src=pxImg;tw.hidden=false}
+ else if(r.hasImg){var db=getDb();if(db)db.collection(IMGC).doc(r._id).get().then(function(d){if(editId===r._id&&d.exists&&d.data().img){pxImg=origImg=d.data().img;$('px-thumb').src=pxImg;tw.hidden=false}}).catch(function(){})}
+ $(F.name).focus()}
+function delRow(r){if(!confirm('Delete passenger "'+(r.name||'')+'"'+(r.passportNo?' ('+r.passportNo+')':'')+'?\nThis removes the record and its passport copy permanently.'))return;
+ var db=getDb();if(!db){say('Not connected to Firebase.');return}
+ db.collection(COLL).doc(r._id).delete().then(function(){db.collection(IMGC).doc(r._id).delete().catch(function(){});if(editId===r._id)clearForm();say('Passenger deleted.')})
+  .catch(function(e){say(e&&e.code==='permission-denied'?'Firebase rules do not allow deleting from "'+COLL+'".':'Could not delete.')})}
 /* ---- live data (same sign-in gate the other modules use) ---- */
 function tick(){if(!unsub&&!root.classList.contains('pax-active'))return;try{var u=window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser;
  if(!u){if(unsub){unsub();unsub=null}uid=null;if(rows.length){rows=[];render()}return}
@@ -15476,11 +15500,12 @@ function uniq(k){var o={};rows.forEach(function(r){var v=norm(r[k]);if(v)o[v]=1}
 function kpis(){$('px-k1').textContent=rows.length;$('px-k2').textContent=uniq('dept');$('px-k3').textContent=uniq('billingCompany');$('px-k4').textContent=rows.filter(function(r){var x=status(r);return x&&x.k==='soon'}).length}
 function render(){kpis();fill('px-fd','dept',rows);fill('px-fc','billingCompany',rows);fill('px-fn','nationality',rows);
  var l=view(),pages=Math.max(1,Math.ceil(l.length/PS));if(page>=pages)page=pages-1;
- $('px-tbl').tHead.innerHTML='<tr>'+COLS.map(function(c){return'<th data-k="'+c[0]+'">'+c[1]+(sortK===c[0]?(sortD>0?' ▲':' ▼'):'')+'</th>'}).join('')+'<th>Passport Copy</th></tr>';
- $('px-tbl').tBodies[0].innerHTML=l.slice(page*PS,page*PS+PS).map(function(r){return'<tr>'+COLS.map(function(c){var v=r[c[0]];var t=v==null||v===''?'-':DATEK[c[0]]?fd(v):esc(v);return'<td>'+t+(c[0]==='expiry'?badge(r):'')+'</td>'}).join('')+'<td>'+(r.hasImg||r.passportImg?'<button type="button" class="px-pc" data-id="'+esc(r._id)+'">View</button>':'-')+'</td></tr>'}).join('');
+ $('px-tbl').tHead.innerHTML='<tr>'+COLS.map(function(c){return'<th data-k="'+c[0]+'">'+c[1]+(sortK===c[0]?(sortD>0?' ▲':' ▼'):'')+'</th>'}).join('')+'<th>Passport Copy</th><th>Actions</th></tr>';
+ $('px-tbl').tBodies[0].innerHTML=l.slice(page*PS,page*PS+PS).map(function(r){return'<tr>'+COLS.map(function(c){var v=r[c[0]];var t=v==null||v===''?'-':DATEK[c[0]]?fd(v):esc(v);return'<td>'+t+(c[0]==='expiry'?badge(r):'')+'</td>'}).join('')+'<td>'+(r.hasImg||r.passportImg?'<button type="button" class="px-pc" data-id="'+esc(r._id)+'">View</button>':'-')+'</td><td><div class="px-rowbtns"><button type="button" class="px-act" data-ed="'+esc(r._id)+'">Edit</button><button type="button" class="px-act del" data-dl="'+esc(r._id)+'">Delete</button></div></td></tr>'}).join('');
  $('px-empty').textContent=rows.length?(l.length?'':'No passengers match the current search or filters.'):(getDb()?'No passenger records yet.':'Sign in to load passenger records.');
  $('px-pg').textContent=l.length?'Page '+(page+1)+' of '+pages+' ('+l.length+' records)':'';$('px-prev').disabled=page<=0;$('px-next').disabled=page>=pages-1}
-$('px-tbl').addEventListener('click',function(e){var pc=e.target.closest('.px-pc');if(pc){var r=rows.filter(function(x){return x._id===pc.dataset.id})[0];if(!r)return;var cap=(r.name||'')+(r.passportNo?' · '+r.passportNo:'');
+$('px-tbl').addEventListener('click',function(e){var ab=e.target.closest('[data-ed],[data-dl]');if(ab){var rr=rows.filter(function(x){return x._id===(ab.dataset.ed||ab.dataset.dl)})[0];if(rr){if(ab.dataset.ed)startEdit(rr);else delRow(rr)}return}
+ var pc=e.target.closest('.px-pc');if(pc){var r=rows.filter(function(x){return x._id===pc.dataset.id})[0];if(!r)return;var cap=(r.name||'')+(r.passportNo?' · '+r.passportNo:'');
   if(r.passportImg){openLb(r.passportImg,cap);return}var db=getDb();if(!db){say('Not connected to Firebase.');return}pc.textContent='Loading…';
   db.collection(IMGC).doc(r._id).get().then(function(d){pc.textContent='View';if(d.exists&&d.data().img)openLb(d.data().img,cap);else say('No passport copy found.')}).catch(function(){pc.textContent='View';say('Could not load the passport copy (check the Firebase rules).')});return}
  var h=e.target.closest('th');if(!h||!h.dataset.k)return;var k=h.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;render()});
@@ -15549,20 +15574,30 @@ function attachImg(img){var iw=img.width,ih=img.height,sc=Math.min(1,1600/Math.m
  pxImg=u;$('px-thumb').src=u;$('px-thumbwrap').hidden=false}
 $('px-thumb').onclick=function(e){e.stopPropagation();openLb(pxImg,($(F.name).value||'Passport copy')+($(F.passportNo).value?' · '+$(F.passportNo).value:''))};
 $('px-thumb-rm').onclick=function(e){e.stopPropagation();pxImg='';$('px-thumbwrap').hidden=true;$('px-thumb').removeAttribute('src')};
+function nz(x){return String(x||'').replace(/[^A-Z]/g,'')}
+function iso(d){return d.toISOString().slice(0,10)}
+/* passports are valid for whole years minus one day (issue 08 JUN 2022 -> expiry 07 JUN 2027): fix a misread issue day/month */
+window.paxSnapIssue=function(is,ex){var e=new Date(ex+'T00:00:00Z'),i=new Date(is+'T00:00:00Z'),best=null,bd=1e9;
+ [5,10,3].forEach(function(y){[1,0].forEach(function(p){var c=new Date(Date.UTC(e.getUTCFullYear()-y,e.getUTCMonth(),e.getUTCDate()+p)),df=Math.abs((c-i)/864e5);if(df<bd){bd=df;best=c}})});
+ if(bd<=1)return{v:is,ch:false};if(bd<=62)return{v:iso(best),ch:true,was:is};return{v:is,ch:false}};
 async function run(f){
  if(!f)return;if(!/^image\/(jpeg|png)$/.test(f.type)){msg('Please choose a JPG or PNG image.',1);return}
  if(f.size>15*1024*1024){msg('Image is too large (max 15 MB).',1);return}
  box.classList.add('busy');
- try{msg('Loading text reader (first time takes a few seconds)…');var img=await loadImg(f);attachImg(img);var w=await getWorker(),got={},passes=[[false,'3'],[false,'11'],[true,'3']];
+ try{msg('Loading text reader (first time takes a few seconds)…');var img=await loadImg(f);attachImg(img);var w=await getWorker(),got={fb:{}},notes=[],passes=[[false,'3'],[false,'11'],[true,'3']];
   for(var i=0;i<passes.length&&!complete(got);i++){msg('Reading the passport…');await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:passes[i][1]});
    var res=await w.recognize(crop(img,0,2400,passes[i][0]));merge(got,paxVisualFromText(res.data.text))}
-  if(!complete(got)){/* last resort: the two machine-readable lines at the bottom */
-   await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',tessedit_pageseg_mode:'6'});
-   for(var k=0,t=[.72,.6,.5];k<t.length&&!complete(got);k++){var rs=await w.recognize(crop(img,t[k],2000,true)),tx=paxMrzFromText(rs.data.text),r=tx&&paxParse(tx);
-    if(r&&r.ok.pp&&r.ok.dob&&r.ok.exp){merge(got,{pp:r.pp,dob:r.dob,exp:r.exp,name:r.name},true);break}}}
-  var filled=[],missing=[];KEYS.forEach(function(k){var e=$(F[TGT[k]]);if(got[k]){e.value=got[k];e.classList.toggle('px-warn',!!(got.fb&&got.fb[k]));filled.push(LBL[k])}else missing.push(LBL[k])});
+  /* cross-check with the two machine-readable lines: their check digits prove the passport no., birth date and expiry */
+  msg('Checking the machine-readable lines…');await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',tessedit_pageseg_mode:'6'});
+  var mr=null;for(var k=0,t=[.72,.6];k<t.length&&!mr;k++){var rs=await w.recognize(crop(img,t[k],2000,true)),tx=paxMrzFromText(rs.data.text),r=tx&&paxParse(tx);if(r&&r.ok.pp&&r.ok.dob&&r.ok.exp)mr=r}
+  if(mr){[['pp',mr.pp],['dob',mr.dob],['exp',mr.exp]].forEach(function(x){if(got[x[0]]&&got[x[0]]!==x[1]){notes.push(LBL[x[0]]+' corrected using the passport check digits');got.fb[x[0]]=1}got[x[0]]=x[1]});
+   var bad=!mr.name||/(.)\1{3,}/.test(mr.name);
+   if(!bad){if(got.name&&nz(got.name)!==nz(mr.name)){notes.push('Name taken from the machine-readable lines (printed text read as "'+got.name+'")');got.fb.name=1}got.name=mr.name}}
+  else if(got.name&&got.name.split(' ').some(function(x){return x.length<=2})){got.fb.name=1;notes.push('Name has a very short part, please check the spelling')}
+  if(got.issue&&got.exp){var sn=paxSnapIssue(got.issue,got.exp);if(sn.ch){notes.push('Issue date corrected from '+sn.was+' to match the expiry date');got.issue=sn.v;got.fb.issue=1}}
+  var filled=[],missing=[];KEYS.forEach(function(k){var e=$(F[TGT[k]]);if(got[k]){e.value=got[k];e.classList.toggle('px-warn',!!got.fb[k]);filled.push(LBL[k])}else missing.push(LBL[k])});
   if(!filled.length){msg('Could not read this image. Retake the photo flat and well lit with the whole photo page visible, or enter the details manually.',1);return}
-  msg((missing.length?'Filled: '+filled.join(', ')+'. Could not read: '+missing.join(', ')+'. ':'Filled: '+filled.join(', ')+'. ')+'Please check against the passport, then press Save Passenger.',missing.length>0)
+  msg('Filled: '+filled.join(', ')+'. '+(missing.length?'Could not read: '+missing.join(', ')+'. ':'')+(notes.length?notes.join('. ')+'. ':'')+'Please check against the passport'+(mr?' (passport no., birth and expiry dates were verified by check digits)':'')+', then press '+(editId?'Save Changes':'Save Passenger')+'.',missing.length>0||notes.length>0)
  }catch(e){msg((e&&e.message)||'Could not read the image.',1)}finally{box.classList.remove('busy');inp.value=''}}
 $('px-img-btn').onclick=function(e){e.stopPropagation();inp.click()};
 box.addEventListener('click',function(e){if(e.target===box||e.target.closest('.px-scan-t'))inp.click()});
