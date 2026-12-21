@@ -5348,12 +5348,6 @@ html.aero-boot #aero-boot{display:flex}
 <label>Date of Birth<input id="px-dob" type="date"></label>
 <label>Passport Issue Date<input id="px-iss" type="date"></label>
 <label>Passport Expiry Date<input id="px-exp" type="date"></label></div>
-<div class="px-sec">Additional Information</div>
-<details class="px-mrz" hidden style="display:none"><summary>Paste MRZ text (two lines at the bottom of the passport photo page)</summary>
-<textarea id="px-mrz" rows="2" spellcheck="false" placeholder="P&lt;UTOERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&#10;L898902C36UTO7408122F…"></textarea>
-<button type="button" id="px-mrz-go" class="px-btn alt">Read MRZ</button>
-<div class="px-hint">Issue date is not in the machine-readable zone; please enter it manually.</div>
-<div id="px-rev" aria-live="polite"></div></details>
 <label style="display:block;margin-top:10px">Note<textarea id="px-note" rows="2"></textarea></label>
 <div class="px-actions"><button type="button" id="px-save" class="px-btn">Save Passenger</button><button type="button" id="px-clear" class="px-btn alt">Clear Form</button><span class="px-hint">Ctrl+Enter saves</span></div></div>
 <div class="aset-card"><h3>Passenger Database</h3>
@@ -15446,7 +15440,7 @@ function validate(v){
  for(var i=0;i<ds.length;i++){var x=v[ds[i][0]];if(x&&(!/^\d{4}-\d{2}-\d{2}$/.test(x)||isNaN(Date.parse(x))))return{id:F[ds[i][0]],msg:ds[i][1]+' is not a valid date.'}}
  if(v.issue&&v.expiry&&v.expiry<=v.issue)return{id:F.expiry,msg:'Passport Expiry Date must be after the Issue Date.'};
  return null}
-function clearForm(){pxImg='';var tw0=$('px-thumbwrap');if(tw0)tw0.hidden=true;var st0=$('px-scan-st');if(st0)st0.textContent='';Object.keys(F).forEach(function(k){var e=$(F[k]);e.value='';e.classList.remove('px-warn')});$('px-mrz').value='';$('px-rev').innerHTML='';$(F.name).focus()}
+function clearForm(){pxImg='';var tw0=$('px-thumbwrap');if(tw0)tw0.hidden=true;var st0=$('px-scan-st');if(st0)st0.textContent='';Object.keys(F).forEach(function(k){var e=$(F[k]);e.value='';e.classList.remove('px-warn')});$(F.name).focus()}
 function openLb(src,cap){var b=$('px-lb');if(!b){b=document.createElement('div');b.id='px-lb';b.innerHTML='<div class="lb-box"><img alt="Passport copy"></div><div class="lb-cap"></div><div class="lb-bar"><a download="passport.jpg" target="_blank" rel="noopener">Download</a><button type="button">Close</button></div>';document.body.appendChild(b);
  var im=b.querySelector('img');im.onclick=function(e){e.stopPropagation();im.classList.toggle('z')};b.onclick=function(e){if(e.target===b||e.target.tagName==='BUTTON')b.classList.remove('on')};document.addEventListener('keydown',function(e){if(e.key==='Escape')b.classList.remove('on')})}
  var im2=b.querySelector('img');im2.classList.remove('z');im2.src=src;b.querySelector('.lb-cap').textContent=cap||'';var a=b.querySelector('a');a.href=src;a.download=((cap||'passport').replace(/[^\w.-]+/g,'_')||'passport')+'.jpg';b.classList.add('on')}
@@ -15504,10 +15498,6 @@ $('aero-pax').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrl
 $(F.passportNo).addEventListener('input',function(){this.value=this.value.toUpperCase()});
 /* ---- MRZ paste ---- */
 
-$('px-mrz-go').onclick=function(){var r=paxParse($('px-mrz').value),rv=$('px-rev');
- if(!r){rv.innerHTML='<div class="px-w">Could not read the passport. Retake the photo flat, well lit, with both bottom lines visible. (Pasted text needs two lines of exactly 44 characters.)</div>';return}
- var set=function(k,v,w){var e=$(F[k]);if(v){e.value=v}e.classList.toggle('px-warn',!!w);return v?'<div>'+esc(e.parentNode.firstChild.textContent.trim())+'<span class="px-auto">Auto-filled</span>'+(w?'<div class="px-w">Please verify this value against the passport.</div>':'')+'</div>':''};
- rv.innerHTML=set('name',r.name,false)+set('passportNo',r.pp,r.warn.pp)+set('nationality',r.natName,false)+set('dob',r.dob,r.warn.dob)+set('expiry',r.exp,r.warn.exp)+(r.warn.all&&(r.warn.pp||r.warn.dob||r.warn.exp)?'<div class="px-w">The overall check digit did not match; please verify every filled value against the passport.</div>':'')+'<div class="px-hint">Nothing is saved until you press SAVE.</div>'};
 
 /* ---- passport image reader (OCR runs in the browser; image is never stored) ---- */
 (function(){
