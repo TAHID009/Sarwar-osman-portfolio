@@ -18402,15 +18402,20 @@ load();setInterval(tick,1500);draw();
 #abc table{border-collapse:collapse;width:100%;white-space:nowrap}#abc th,#abc td{border-bottom:1px solid #E5E7EB;padding:7px 8px;text-align:left}
 #abc-op[hidden]{display:none}#abc-op form{border:2px solid #172B4D}#abc .up{text-transform:uppercase}#abc td select{width:auto;padding:4px}
 #abc .tag{border:0;color:#fff;background:#475467}#abc .tag.Reissue{background:#1D4ED8}#abc .tag.Refund{background:#B45309}#abc .tag.Void{background:#B42318}
+#abc .sum{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}#abc .sum span{display:block;border:1px solid #CBD2DD;border-left:5px solid #475467;border-radius:8px;padding:6px 14px;background:#fff;min-width:125px}#abc .sum b{display:block;font-size:18px}
+#abc .sum .g{border-color:#1D4ED8;background:#EFF6FF}#abc .sum .o{border-color:#B45309;background:#FFF7ED}#abc .sum .v{border-color:#15803D;background:#ECFDF3}#abc .sum .x{border-color:#B42318;background:#FEF3F2}
+#abc td:nth-child(3){font-weight:700;color:#1D4ED8}#abc td:nth-child(13){background:#ECFDF3;font-weight:700}#abc td:nth-child(16){background:#FFF7ED;font-weight:700}
+#abc details{margin-top:10px}#abc summary{cursor:pointer;font-weight:600;color:#1D4ED8;margin-bottom:8px}
 #abc .n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="rename">Rename</button><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button></div>
+<div class="box"><div class="bar"><b style="font-size:16px;margin-right:auto">Sales summary</b><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div><div class="sum" id="abc-dash"></div></div>
 <div class="cards" id="abc-cards"></div>
 <div class="box bar"><input id="abc-opnr" class="up" placeholder="PNR" style="max-width:180px"><select id="abc-otype" style="max-width:220px"><option value="">Reissue / Refund / Void</option><option>Reissue</option><option>Refund</option><option>Void</option></select></div>
-<div id="abc-op" hidden><form class="box" id="abc-opf"><h3 id="abc-optitle"></h3><div class="grid" id="abc-opfields"></div><p><b id="abc-opsum"></b></p><div class="bar"><button class="p">Save</button><button type="button" data-a="opclose">Cancel</button></div></form></div>
+<div id="abc-op" hidden><form class="box" id="abc-opf"><h3 id="abc-optitle"></h3><div id="abc-opfields"></div><p><b id="abc-opsum"></b></p><div class="bar"><button class="p">Save</button><button type="button" data-a="opclose">Cancel</button></div></form></div>
 <form class="box" id="abc-form"><div class="bar"><button type="button" class="p" data-a="pdf">Import ticket PDF</button><span id="abc-msg"></span><input type="file" id="abc-pdf" accept=".pdf,application/pdf" hidden></div><div class="grid" id="abc-fields"></div>
-<div class="bar" style="margin:10px 0 0"><b id="abc-calc" style="margin-right:auto"></b><button type="button" data-a="clear">Clear</button><button class="p" id="abc-save">Add ticket</button></div></form>
+<div class="bar" style="margin:10px 0 0"><div class="sum" id="abc-calc"></div><button type="button" data-a="clear">Clear</button><button class="p" id="abc-save">Add ticket</button></div></form>
 <div class="bar"><input id="abc-q" placeholder="Search PNR or passenger name" style="max-width:340px"></div>
 <div class="box" id="abc-list"></div>
 <input type="file" id="abc-file" accept=".json" hidden>
@@ -18433,7 +18438,13 @@ function balance(r){var b=calc(r).net;r.ops.forEach(function(o){if(o.type==='Rei
 var F=[['date','Date','date'],['pnr','PNR','text'],['pax','Passenger name','text'],['trip','Journey type',['One Way','Round Trip','Multicity']],['dep','Departure date','date'],['route','Route','text'],['tkt','Ticket number (optional)','text'],['base','Base fare','number'],['tax','Tax','number'],['disc','Discount % (on base fare)','number'],['rem','Remarks','text']];
 $('abc-fields').innerHTML=F.map(function(f){var a=' name="'+f[0]+'"';return'<label>'+f[1]+(Array.isArray(f[2])?'<select'+a+'>'+f[2].map(function(o){return'<option>'+o+'</option>'}).join('')+'</select>':'<input'+a+' type="'+f[2]+'"'+(f[2]==='number'?' min="0" step="0.01"'+(f[0]==='disc'?' max="100"':''):'')+(/^(pnr|route|tkt|rem)$/.test(f[0])?' class="up"':'')+(/^(date|pnr|pax|dep|base|route)$/.test(f[0])?' required':'')+'>')+'</label>'}).join('');
 function values(){var r={};F.forEach(function(f){r[f[0]]=form.elements[f[0]].value.trim()});['pnr','route','tkt','rem'].forEach(function(k){r[k]=r[k].toUpperCase()});return r}
-function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').textContent='Gross '+money(c.gross)+'   Discount '+money(c.disc)+'   Net payable '+money(c.net)}
+function tiles(l){return l.map(function(t){return'<span class="'+t[0]+'">'+t[1]+'<b>'+money(t[2])+'</b></span>'}).join('')}
+function dash(){var a=$('abc-from').value,z=$('abc-to').value,n=0,g=0,d=0,net=0,ri=0,rf=0,vc=0;
+ function inR(x){return(!a||x>=a)&&(!z||x<=z)}
+ D.rows.forEach(function(r){var c=calc(r);if(status(r)!=='Void'&&inR(r.date)){n++;g+=c.gross;d+=c.disc;net+=c.net}
+  r.ops.forEach(function(o){if(!inR(o.date))return;if(o.type==='Reissue')ri+=o.amt;else if(o.type==='Refund')rf+=o.amt;else vc+=o.d?c.net-o.amt:o.amt})});
+ $('abc-dash').innerHTML=tiles([['','Tickets sold',n],['g','Total gross',g],['o','Total discount',d],['v','Net sales',net],['g','Reissue collection',ri],['x','Refunded',rf],['o','Void charges',vc],['v','Final total',net+ri+vc-rf]])}
+function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').innerHTML=tiles([['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net]])}
 function clear(){edit=null;form.reset();form.elements.date.value=today();$('abc-save').textContent='Add ticket';preview();form.elements.route.placeholder='DAC-DXB'}
 function shown(){var q=$('abc-q').value.trim().toUpperCase();return D.rows.filter(function(r){return(filter==='All'||status(r)===filter)&&(!q||(r.pnr+' '+r.pax).toUpperCase().indexOf(q)>-1)})}
 var EX={'One Way':'DAC-DXB','Round Trip':'DAC-DXB-DAC','Multicity':'DAC-DXB-JED-DAC'};
@@ -18448,6 +18459,7 @@ form.elements.route.addEventListener('input',function(){routeCheck(false)});
 var H=['SL','Date','PNR','Passenger Name','Journey','Route','Departure','Base Fare','Tax','Gross','Discount %','Discount Amount','Net Payable','Remarks','Status','Balance'];
 function cells(r){var c=calc(r);return[D.rows.indexOf(r)+1,r.date,r.pnr,r.pax,r.trip,r.ops.reduce(function(v,o){return o.d&&o.d.route||v},r.route||''),depOf(r),+r.base||0,+r.tax||0,c.gross,+r.disc||0,c.disc,c.net,r.rem,status(r),balance(r)]}
 function render(){
+ dash();
  $('abc-title').textContent=D.name+' tickets';var nb=$('abc-nav');if(nb)nb.querySelector('span').textContent=D.name+' TKT';
  $('abc-cards').innerHTML=['All','Issued','Reissue','Refund','Void'].map(function(s){var l=D.rows.filter(function(r){return s==='All'||status(r)===s});return'<button data-a="filter" data-v="'+s+'" class="'+(filter===s?'on':'')+'">'+(s==='All'?'All tickets':s)+'<b>'+l.length+'</b>'+money(l.reduce(function(t,r){return t+balance(r)},0))+'</button>'}).join('');
  var l=shown();
@@ -18461,14 +18473,18 @@ var OP={Reissue:'code:t tkt:t dep:d route:t diff air svc',Refund:'mode:Full_Refu
 var opf=$('abc-opf');
 function opValues(){var d={};[].forEach.call(opf.querySelectorAll('[name]'),function(e){d[e.name]=e.type==='number'?+e.value||0:e.value});return d}
 function opCalc(e){if(!cur)return;var d=opValues(),el=opf.elements,amt,txt;
+ if(el.used)['used','usedtax'].forEach(function(k){el[k].parentNode.hidden=d.mode!=='Partial Refund'});
  if(cur.type==='Reissue'){amt=d.diff+d.air+d.svc;txt='Total collection: '+money(amt)}
  else if(cur.type==='Refund'){var m=d.mode,non=Math.min(d.nontax,d.tax),fare=m==='Tax Refund'?0:d.base,tax=d.tax-non;if(m==='Partial Refund'){fare-=Math.min(d.used,d.base);tax-=Math.min(d.usedtax,d.tax)}
   var ar=Math.round((fare+Math.max(tax,0)-d.air-d.comm)*100)/100;amt=Math.round((ar-d.svc)*100)/100;d.airref=ar;d.client=amt;txt='Airline refund: '+money(ar)+'   Client refund: '+money(amt)}
  else{if(!e||e.target.name!=='client')el.client.value=Math.round((calc(cur.r).net-d.air-d.svc)*100)/100;d=opValues();amt=d.client;txt='Client refund / adjustment: '+money(amt)}
- $('abc-opsum').textContent=txt;return{d:d,amt:Math.round(amt*100)/100}}
+ $('abc-opsum').innerHTML='<span class="sum"><span class="v">'+esc(txt)+'</span></span>';return{d:d,amt:Math.round(amt*100)/100}}
 function openOp(type,r){cur={type:type,r:r};var c=calc(r),pre={base:+r.base||0,tax:+r.tax||0,comm:c.disc};
  $('abc-optitle').textContent=type+' - '+r.pnr+' - '+r.pax;
- $('abc-opfields').innerHTML=OP[type].split(' ').map(function(x){var p=x.split(':'),k=p[0],t=p[1],a=' name="'+k+'"';return'<label>'+LB[k]+(t&&t.length>1?'<select'+a+'>'+t.split('|').map(function(o){return'<option>'+o.replace('_',' ')+'</option>'}).join('')+'</select>':'<input'+a+(t==='t'?' class="up"':t==='d'?' type="date"':' type="number" step="0.01"'+(k==='client'?'':' min="0"')+' value="'+(pre[k]||0)+'"')+'>')+'</label>'}).join('')+'<label>Note<input name="note" class="up"></label>';
+ var MAIN={Reissue:'diff air svc',Refund:'mode air svc status used usedtax',Void:'air svc client'}[type].split(' ');
+ function field(list){return list.map(function(x){var p=x.split(':'),k=p[0],t=p[1],a=' name="'+k+'"';return'<label>'+LB[k]+(t&&t.length>1?'<select'+a+'>'+t.split('|').map(function(o){return'<option>'+o.replace('_',' ')+'</option>'}).join('')+'</select>':'<input'+a+(t==='t'?' class="up"':t==='d'?' type="date"':' type="number" step="0.01"'+(k==='client'?'':' min="0"')+' value="'+(pre[k]||0)+'"')+'>')+'</label>'}).join('')}
+ var all=OP[type].split(' '),isMain=function(x){return MAIN.indexOf(x.split(':')[0])>-1};
+ $('abc-opfields').innerHTML='<div class="grid">'+field(all.filter(isMain))+'</div><details><summary>More details (optional)</summary><div class="grid">'+field(all.filter(function(x){return!isMain(x)}))+'<label>Note<input name="note" class="up"></label></div></details>';
  $('abc-op').hidden=false;opCalc();$('abc-op').scrollIntoView({block:'nearest'})}
 function closeOp(){cur=null;$('abc-op').hidden=true;$('abc-otype').value=''}
 function pick(type,r){if(/Refund|Void/.test(status(r))){closeOp();return alert(r.pnr+' is already '+status(r)+'. Use Undo to change it.')}openOp(type,r)}
@@ -18482,6 +18498,7 @@ opf.addEventListener('submit',function(e){e.preventDefault();var v=opCalc({targe
 root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,tr=b.closest('tr'),r=tr&&D.rows.filter(function(x){return x.id==tr.dataset.id})[0];
  if(a==='close')root.hidden=true;
  else if(a==='clear'){clear();$('abc-msg').textContent=''}
+ else if(a==='today'||a==='month'||a==='alltime'){var t=today();$('abc-from').value=a==='today'?t:a==='month'?t.slice(0,8)+'01':'';$('abc-to').value=a==='alltime'?'':t;dash()}
  else if(a==='pdf')$('abc-pdf').click();
  else if(a==='filter'){filter=b.dataset.v;render()}
  else if(a==='rename'){var n=prompt('Group name',D.name);if(n&&n.trim()){D.name=n.trim();save();render()}}
@@ -18498,7 +18515,7 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='edit'){edit=r;F.forEach(function(f){form.elements[f[0]].value=r[f[0]]||''});$('abc-save').textContent='Save changes';preview();routeCheck(true);root.scrollTop=0}
 });
 form.addEventListener('submit',function(e){e.preventDefault();var v=values();if(edit)Object.assign(edit,v);else{v.id=Date.now();v.ops=[];D.rows.push(v)}save();clear();render()});
-form.addEventListener('input',preview);
+form.addEventListener('input',preview);$('abc-from').addEventListener('change',dash);$('abc-to').addEventListener('change',dash);
 function fill(f){clear();var el=form.elements,codes=String(f.sector||f.itinerary||'').split(/[^A-Z]+/).filter(function(c,i,a){return c&&c!==a[i-1]});
  var pax=(f.passengers||[]).filter(function(p){return p.name}),d=f.travelDate?new Date(f.travelDate):null;
  el.pnr.value=f.reservationPnr||f.pnr||f.airlinePnr||'';
