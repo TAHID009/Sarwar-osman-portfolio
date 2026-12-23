@@ -18420,11 +18420,21 @@ function click(ev){if(ev.target===box)return close();var b=ev.target.closest('[d
   var p={duePayments:(e.duePayments||[]).concat({date:day,amt:amt,method:box.querySelector('#dx-m').value}),paidAmount:(parseFloat(e.paidAmount)||0)+amt,dueAmount:left};
   if(!left){p.dueStatus='PAID';p.duePaidAt=now.toISOString()}D().updateEntry(i,p);return card(i)}}
 btn.addEventListener('click',list);
+st.textContent+='#ptc-root.dx-hide .ptc-shell{grid-template-columns:minmax(0,1fr)!important;background:#F1F5FB!important}#ptc-root.dx-hide .ptc-shell>*{grid-column:1!important}#ptc-root.dx-hide #ptc-toprow-grid{display:none!important}#ptc-root #ptc-nav .dx-off,#ptc-root .ptc-nav-more{display:none!important}#dx-arrow{position:fixed;left:6px;top:6px;z-index:99991;width:34px;height:30px;border:0;border-radius:8px;background:#0B2545;color:#fff;cursor:pointer}#dx-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99989;display:flex;gap:4px;max-width:96vw;overflow-x:auto;background:#0B2545;padding:6px;border-radius:12px}#dx-bar[hidden]{display:none}#dx-bar button{white-space:nowrap;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer;background:#fff;color:#0B2545}';
+var arrow=document.createElement('button');arrow.id='dx-arrow';arrow.type='button';arrow.title='মেনু লুকান / দেখান';document.body.appendChild(arrow);
+var hide=false;try{hide=localStorage.getItem('dx_hide')==='1'}catch(x){}
+arrow.onclick=function(){hide=!hide;try{localStorage.setItem('dx_hide',hide?'1':'')}catch(x){}tick()};
+var bar=document.createElement('div');bar.id='dx-bar';bar.hidden=true;document.body.appendChild(bar);
+[['Ticketing Book','[data-nav="entrylog"]'],['Revenue Ledger','saleslog'],['অ্যাকাউন্ট লেজার','acc'],['+ নতুন Entry','[data-nav="entrydesk"]'],['Master Data','[data-nav="master"]'],['Fare Calc','#fc-open']].forEach(function(p){var b=document.createElement('button');b.type='button';b.textContent=p[0];b.onclick=function(){if(p[1]==='acc')return accounts();if(p[1]==='saleslog'){if(window.ptcSetPane)window.ptcSetPane('saleslog');return}var x=document.querySelector(p[1]);if(x)x.click()};bar.appendChild(b)});
+function accounts(){var seen={},h='';E().forEach(function(e,i){var a=acct(e);if(seen[a])return;seen[a]=1;var n=0,t=0;E().forEach(function(x){if(acct(x)!==a)return;n++;var q=D().dueInfo(x);if(q&&q.state!=='paid')t+=q.amt});h+='<button class="r" data-a="card" data-i="'+i+'"><b>'+esc(a)+'</b> · '+n+' টি · Due ৳'+money(t)+'</button>'});open('<h3>অ্যাকাউন্ট লেজার</h3>'+(h||'<p>এখনো কোনো entry নেই।</p>'))}
 function tick(){var n=dues().length;btn.textContent='Due: '+n;btn.hidden=!E().length;
- var more=document.getElementById('dx-more');
- document.querySelectorAll('.ptc-nav-btn').forEach(function(x){var t=x.textContent;if(/Work Record|Revenue Desk|Master Data|Fare Calc/.test(t)&&!(more&&more.dataset.on))x.style.setProperty('display','none','important');
-  var l=x.querySelector('.aero-lbl');if(l&&l.textContent.trim()==='Log Book')l.textContent='Ticketing Book (Ledger)';
-  if(x.dataset.nav==='settings'&&l&&l.textContent.trim()==='Settings'){l.textContent='Settings & Access';if(!more){var m=x.cloneNode(true);m.id='dx-more';m.removeAttribute('data-nav');m.querySelector('.aero-lbl').textContent='আরও';x.after(m);m.addEventListener('click',function(ev){ev.stopPropagation();m.dataset.on=m.dataset.on?'':'1';document.querySelectorAll('.ptc-nav-btn').forEach(function(y){if(/Work Record|Revenue Desk|Master Data|Fare Calc/.test(y.textContent))y.style.removeProperty('display')});tick()})}}})}
+ var root=document.getElementById('ptc-root'),nav=document.getElementById('ptc-nav');if(!root||!nav)return;
+ root.classList.toggle('dx-hide',hide);root.classList.toggle('aero-compact',!hide);arrow.textContent=hide?'▶':'◀';
+ bar.hidden=!/^(entrylog|saleslog)$/.test(root.getAttribute('data-pane')||'');
+ nav.querySelectorAll('.ptc-nav-btn').forEach(function(x){var t=x.textContent,d=x.dataset.nav;
+  var o=d==='reports'?1:d==='entrylog'?2:/Airline Directory/.test(t+x.title)?3:d==='passengers'?4:d==='settings'?5:d==='pwi'?6:0;
+  x.classList.toggle('dx-off',!o);if(o){x.style.order=o;x.style.removeProperty('display')}
+  var l=x.querySelector('.aero-lbl'),name={2:'Ledger',5:'Settings & Access'}[o];if(l&&name&&l.textContent!==name)l.textContent=name;if(name)x.title=name})}
 setInterval(tick,1500);tick();
 })();
 </script>
