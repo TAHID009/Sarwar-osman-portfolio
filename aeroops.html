@@ -18439,9 +18439,12 @@ load();setInterval(tick,1500);draw();
 #abc form.closed>*:not(.head){display:none!important}#abc form.closed{padding-top:12px;padding-bottom:12px}#abc form.closed>.head{border:0;margin:0;padding:0}
 #abc.over>*:not(.bar:first-child):not(#abc-over){display:none!important}#abc-over table{width:100%;border-collapse:collapse}#abc-over th,#abc-over td{border:1px solid #E4E7EC;padding:8px 10px;text-align:right}#abc-over th{background:#F1F4F9}#abc-over td:first-child,#abc-over th:first-child{text-align:left}#abc-over tr.tot td{font-weight:700;background:#ECFDF3}
 #abc .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px}
+#abc.over [data-a=rename],#abc.over [data-a=delco],#abc.over [data-a=csv],#abc.over [data-a=xls],#abc.over #abc-co{display:none}
+#abc>.bar:first-child button.on{background:#fff;color:#172B4D}
+#abc #abc-over .log th,#abc #abc-over .log td{text-align:left;white-space:normal}
 </style>
 <div id="abc" hidden>
-<div class="bar"><h2 id="abc-title"></h2><button data-a="over">Company dashboard</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Old system</button></div>
+<div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><button data-a="activity">Activity</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button></div>
 <div id="abc-over" hidden></div>
 <div class="box"><div class="shead"><b>Sales summary</b><div class="tools"><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div></div><div class="sum" id="abc-dash"></div></div>
 <div class="cards" id="abc-cards"></div>
@@ -18483,12 +18486,31 @@ function sums(rows){var a=$('abc-from').value,z=$('abc-to').value,n=0,g=0,d=0,ne
  rows.forEach(function(r){var c=calc(r);if(status(r)!=='Void'&&(!r.kind||r.kind==='Ticket')&&inR(r.date)){n++;g+=c.gross;d+=c.disc;net+=c.net}
   r.ops.forEach(function(o){if(!inR(o.date))return;if(o.type==='Reissue')ri+=o.amt;else if(o.type==='Refund')rf+=o.amt;else vc+=r.kind==='old'?o.d.air+o.d.svc-o.d.client:o.d?c.net-o.amt:o.amt})});
  return[n,g,d,net,ri,rf,vc,net+ri+vc-rf]}
-function over(){var list=W.list.map(function(c,i){return{i:i,c:c,v:sums(c.rows)}}).sort(function(a,b){return b.v[7]-a.v[7]}),T=[0,0,0,0,0,0,0,0];
+var view='ledger';
+function go(v){view=v;root.classList.toggle('over',v!=='ledger');$('abc-over').hidden=v==='ledger';[['over','dash'],['ledger','ledger'],['activity','act']].forEach(function(p){root.querySelector('[data-a="'+p[0]+'"]').classList.toggle('on',p[1]===v)});if(v==='ledger')render();else{over();$('abc-title').textContent=v==='act'?'My Activity':'Dashboard'}root.scrollTop=0}
+var TYPES=['Booking follow-up','Seat / meal request','Name correction','Date change enquiry','Refund follow-up','Check-in','Baggage','Client call','Other'];
+function activities(){var l=[];W.list.forEach(function(c){c.rows.forEach(function(r){var p=plist(r),n=p.length||1,x={pnr:r.pnr,co:c.name,who:p.map(function(q){return q.n}).join(', '),n:n};
+ function add(date,type){l.push(Object.assign({date:date,type:type},x))}
+ if(r.kind==='Booking')add(r.date,'Booking');else if(r.kind!=='old')add(r.date,'Ticketing');r.ops.forEach(function(o){add(o.date,o.type)})})});
+ (W.acts||[]).forEach(function(m){l.push({date:m.date,type:m.type,pnr:m.pnr,co:m.co,who:m.note,n:0,id:m.id})});
+ var a=$('abc-from').value,z=$('abc-to').value;return l.filter(function(x){return(!a||x.date>=a)&&(!z||x.date<=z)}).sort(function(x,y){return String(y.date).localeCompare(String(x.date))})}
+function perf(l){var k={},t=0;l.forEach(function(x){var g=/^(Ticketing|Booking|Reissue|Refund|Void)$/.test(x.type)&&(x.n||x.type!=='Booking')?x.type:'Other';k[g]=(k[g]||0)+1;if(x.type==='Ticketing')t+=x.n});
+ return tiles([['v','Total activities',l.length],['g','PNRs ticketed',k.Ticketing||0],['g','Ticket passengers',t],['','Bookings',k.Booking||0],['o','Reissues',k.Reissue||0],['x','Refunds',k.Refund||0],['o','Voids',k.Void||0],['','Other work',k.Other||0]])}
+function range(){return'<div class="tools"><label>From <input type="date" id="abc-of" value="'+$('abc-from').value+'"></label><label>To <input type="date" id="abc-ot" value="'+$('abc-to').value+'"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div>'}
+function bindRange(){calendars();['abc-of','abc-ot'].forEach(function(id,k){$(id).addEventListener('change',function(){$(k?'abc-to':'abc-from').value=this.value;over()})})}
+function actView(){var l=activities();
+ $('abc-over').innerHTML='<div class="box"><div class="shead"><b>My activity</b>'+range()+'</div><div class="sum">'+perf(l)+'</div></div>'+
+ '<form class="box" id="abc-actf"><h4>Add other work</h4><div class="grid"><label>Date<input type="date" name="date" value="'+today()+'" required></label><label>PNR<input name="pnr" class="up" required></label><label>Work done<select name="type">'+TYPES.map(function(t){return'<option>'+t+'</option>'}).join('')+'</select></label><label>Note<input name="note"></label></div><div class="bar" style="margin:10px 0 0;justify-content:flex-end"><button class="p">Add activity</button></div></form>'+
+ '<div class="box" style="overflow-x:auto"><h4>Activity log (latest 50 of '+l.length+')</h4><table class="log"><tr><th>Date</th><th>Work done</th><th>PNR</th><th>Company</th><th>Passenger / note</th><th></th></tr>'+l.slice(0,50).map(function(x){return'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.pnr)+'</td><td>'+esc(x.co)+'</td><td>'+esc(x.who)+'</td><td>'+(x.id?'<button type="button" data-a="delact" data-i="'+x.id+'" title="Delete">✕</button>':'')+'</td></tr>'}).join('')+'</table></div>';
+ bindRange();
+ $('abc-actf').addEventListener('submit',function(e){e.preventDefault();var f=this.elements,p=f.pnr.value.trim().toUpperCase(),c=W.list.filter(function(c){return c.rows.some(function(r){return r.pnr===p||r.apnr===p})})[0];
+  (W.acts=W.acts||[]).push({id:Date.now(),date:f.date.value,pnr:p,type:f.type.value,note:f.note.value.trim(),co:c?c.name:''});save();over()})}
+function over(){if(view==='act')return actView();var list=W.list.map(function(c,i){return{i:i,c:c,v:sums(c.rows)}}).sort(function(a,b){return b.v[7]-a.v[7]}),T=[0,0,0,0,0,0,0,0];
  list.forEach(function(x){x.v.forEach(function(v,k){T[k]+=v})});
  var a=$('abc-from').value,z=$('abc-to').value;
- $('abc-over').innerHTML='<div class="box"><div class="shead"><b>Company dashboard</b><div class="tools"><label>From <input type="date" id="abc-of" value="'+a+'"></label><label>To <input type="date" id="abc-ot" value="'+z+'"></label></div></div><div class="sum">'+tiles([['','Companies',W.list.length],['','Tickets sold',T[0]],['g','Total gross',T[1]],['v','Net sales',T[3]],['x','Refunded',T[5]],['v','Final total',T[7]]])+'</div></div><div class="box" style="overflow-x:auto"><table><tr><th>Company</th><th>Tickets sold</th><th>Gross</th><th>Discount</th><th>Net sales</th><th>Reissue</th><th>Refunded</th><th>Void charges</th><th>Final total</th></tr>'+
+ $('abc-over').innerHTML='<div class="box"><div class="shead"><b>Summary</b>'+range()+'</div><div class="sum">'+tiles([['','Companies',W.list.length],['','Tickets sold',T[0]],['g','Total gross',T[1]],['v','Net sales',T[3]],['x','Refunded',T[5]],['v','Final total',T[7]]])+'</div></div><div class="box"><h4>My performance</h4><div class="sum">'+perf(activities())+'</div></div><div class="box" style="overflow-x:auto"><h4>Companies</h4><table><tr><th>Company</th><th>Tickets sold</th><th>Gross</th><th>Discount</th><th>Net sales</th><th>Reissue</th><th>Refunded</th><th>Void charges</th><th>Final total</th></tr>'+
  list.map(function(x){return'<tr><td><button type="button" data-a="open" data-i="'+x.i+'">'+esc(x.c.name)+'</button></td>'+x.v.map(function(v){return'<td>'+money(v)+'</td>'}).join('')+'</tr>'}).join('')+'<tr class="tot"><td>Total</td>'+T.map(function(v){return'<td>'+money(v)+'</td>'}).join('')+'</tr></table></div>';
- calendars();['abc-of','abc-ot'].forEach(function(id,k){$(id).addEventListener('change',function(){$(k?'abc-to':'abc-from').value=this.value;over()})})}
+ bindRange()}
 function dash(){var v=sums(D.rows),n=v[0],g=v[1],d=v[2],net=v[3],ri=v[4],rf=v[5],vc=v[6];
  $('abc-dash').innerHTML=tiles([['','Tickets sold',n],['g','Total gross',g],['o','Total discount',d],['v','Net sales',net],['g','Reissue collection',ri],['x','Refunded',rf],['o','Void charges',vc],['v','Final total',net+ri+vc-rf]])}
 function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').innerHTML=tiles([['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net]])}
@@ -18556,7 +18578,7 @@ $('abc-xls').addEventListener('change',function(){var i=this,f=i.files[0];if(!f)
  if(window.XLSX)return go();var j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';j.onload=go;j.onerror=fail;document.head.appendChild(j)});
 function mainFirst(){var i=W.list.indexOf(findCo('MAIN LEDGER'));if(i>0)W.list.unshift(W.list.splice(i,1)[0])}
 function companies(){if($('abc-cos'))$('abc-cos').innerHTML=W.list.map(function(c){return'<option value="'+esc(c.name)+'">'}).join('');$('abc-co').innerHTML=W.list.map(function(c,i){return'<option value="'+i+'"'+(i===W.cur?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
-function openCo(i){W.cur=i;D=W.list[i];filter='All';page=0;root.classList.remove('over');$('abc-over').hidden=true;$('abc-q').value='';$('abc-opnr').value='';$('abc-msg').textContent='';closeOp();clear();save();render()}
+function openCo(i){W.cur=i;D=W.list[i];filter='All';page=0;$('abc-q').value='';$('abc-opnr').value='';$('abc-msg').textContent='';closeOp();clear();save();go('ledger')}
 $('abc-co').addEventListener('change',function(){openCo(+this.value)});
 function render(){
  dash();
@@ -18605,14 +18627,17 @@ opf.addEventListener('submit',function(e){e.preventDefault();var v=opCalc({targe
 root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,tr=b.closest('tr'),r=tr&&D.rows.filter(function(x){return x.id==tr.dataset.id})[0];
  if(a==='close')root.hidden=true;
  else if(a==='clear'){clear();$('abc-msg').textContent=''}
- else if(a==='today'||a==='month'||a==='alltime'){var t=today();$('abc-from').value=a==='today'?t:a==='month'?t.slice(0,8)+'01':'';$('abc-to').value=a==='alltime'?'':t;dash()}
+ else if(a==='today'||a==='month'||a==='alltime'){var t=today();$('abc-from').value=a==='today'?t:a==='month'?t.slice(0,8)+'01':'';$('abc-to').value=a==='alltime'?'':t;dash();if(view!=='ledger')over()}
  else if(a==='newco'){var nm=(prompt('New company name','')||'').trim();if(!nm)return;W.list.push({name:nm,rows:[]});W.cur=W.list.length-1;D=W.list[W.cur];openCo(W.cur)}
  else if(a==='delco'){if(D.rows.length||W.list.length<2)return alert('Only an empty company can be deleted, and one company must remain.');if(confirm('Delete '+D.name+'?')){W.list.splice(W.cur,1);W.cur=0;D=W.list[0];openCo(0)}}
  else if(a==='issue'){r.kind='Ticket';r.date=today();save();render()}
  else if(a==='xls')$('abc-xls').click();
  else if(a==='old')importOld();
  else if(a==='all')importAll();
- else if(a==='over'){root.classList.add('over');$('abc-over').hidden=false;over()}
+ else if(a==='over')go('dash');
+ else if(a==='ledger')go('ledger');
+ else if(a==='activity')go('act');
+ else if(a==='delact'){if(confirm('Delete this activity?')){W.acts=W.acts.filter(function(m){return m.id!=b.dataset.i});save();over()}}
  else if(a==='open')openCo(+b.dataset.i);
  else if(a==='toggle')form.classList.toggle('closed');
  else if(a==='prev'){page--;render()}
@@ -18662,7 +18687,7 @@ $('abc-pdf').addEventListener('change',function(){var i=this,file=i.files[0],T=w
  if(!T){fail();return}m.textContent='Reading ticket...';
  T.loadPdfJs(function(){T.extractPdfText(file).then(function(t){if(!t.trim())throw 0;fill(T.parseTicketText(t),t)}).catch(fail)},fail);i.value=''});$('abc-q').addEventListener('input',function(){page=0;render()});
 $('abc-file').addEventListener('change',function(){var f=this.files[0],i=this;if(!f)return;f.text().then(function(t){var n=JSON.parse(t);var L=n.list||[n];if(!L.every(function(c){return c.name&&Array.isArray(c.rows)&&c.rows.every(function(r){return Array.isArray(r.ops)})}))throw 0;if(confirm(n.list?'Replace ALL companies with this backup?':'Replace '+D.name+' with this backup?')){if(n.list){W=n;W.cur=0;D=W.list[0]}else D=n;ok=true;save();openCo(W.cur)}}).catch(function(){alert('That file is not a group ticket backup.')}).then(function(){i.value=''})});
-function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;syncCompanies();mainFirst();openCo(0)};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
+function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;syncCompanies();mainFirst();go('dash')};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
 (function(){function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
  var pdf=$('abc-pdf').parentNode,h=form.querySelector('h4'),head=el('<div class="head"></div>');form.insertBefore(head,form.firstChild);head.appendChild(h);head.appendChild(pdf);pdf.className='';
  var card=el('<div class="box"><div class="head"><h4>Tickets</h4></div><div class="tbar"></div></div>'),bar=card.children[1],quick=$('abc-opnr').parentNode,search=$('abc-q').parentNode;
@@ -18680,8 +18705,11 @@ if(ok&&!W.seed){var SEED=[{"name":"ABC GROUP","rows":[{"id":1798016901555,"src":
  W.seed=1;var m=findCo('MAIN LEDGER');if(m){W.cur=W.list.indexOf(m);D=m}save()}
 (function(){var h=form.querySelector('.head'),t=document.createElement('button');t.type='button';t.dataset.a='toggle';t.textContent='+ New ticket';h.lastChild.appendChild(t);form.classList.add('closed')})();
 mainFirst();W.cur=0;D=W.list[0];clear();render();addNav();
-/* open the ledger once the app's own menu is really on screen, so a sign-in screen is never covered */
-var tries=0,home=setInterval(function(){var b=$('abc-nav'),x=b&&b.getBoundingClientRect(),hit=x&&x.width&&document.elementFromPoint(x.left+x.width/2,x.top+x.height/2);if(hit&&b.contains(hit)){clearInterval(home);b.click()}else if(++tries>600)clearInterval(home)},500);window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
+/* the ledger is the whole app; it steps aside only for the sign-in screen (add #old to the address to see the old screens) */
+function gate(){var e=$('cloud-auth-modal-backdrop');if(!e)return false;var c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0}
+var started=false;
+function home(){if(location.hash==='#old'||gate()){root.hidden=true;return}if(root.hidden){root.hidden=false;if(!started){started=true;syncCompanies();go('dash')}}}
+setTimeout(function(){home();setInterval(home,500)},1500);window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
 })();
 </script>
 </body></html>
