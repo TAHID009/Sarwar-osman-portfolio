@@ -18404,19 +18404,26 @@ load();setInterval(tick,1500);draw();
 #abc .tag{border:0;color:#fff;background:#475467}#abc .tag.Reissue{background:#1D4ED8}#abc .tag.Refund{background:#B45309}#abc .tag.Void{background:#B42318}
 #abc .sum{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}#abc .sum span{display:block;border:1px solid #CBD2DD;border-left:5px solid #475467;border-radius:8px;padding:6px 14px;background:#fff;min-width:125px}#abc .sum b{display:block;font-size:18px}
 #abc .sum .g{border-color:#1D4ED8;background:#EFF6FF}#abc .sum .o{border-color:#B45309;background:#FFF7ED}#abc .sum .v{border-color:#15803D;background:#ECFDF3}#abc .sum .x{border-color:#B42318;background:#FEF3F2}
-#abc td:nth-child(3){font-weight:700;color:#1D4ED8}#abc td:nth-child(13){background:#ECFDF3;font-weight:700}#abc td:nth-child(16){background:#FFF7ED;font-weight:700}
+#abc td:nth-child(3),#abc td:nth-child(4){font-weight:700;color:#1D4ED8}#abc td:nth-child(15){background:#ECFDF3;font-weight:700}#abc td:nth-child(18){background:#FFF7ED;font-weight:700}
 #abc details{margin-top:10px}#abc summary{cursor:pointer;font-weight:600;color:#1D4ED8;margin-bottom:8px}
 #abc .n{text-align:right;font-variant-numeric:tabular-nums}
+#abc{background:#EEF1F6;padding:0 20px 24px}
+#abc>.bar:first-child{position:sticky;top:0;z-index:3;background:#172B4D;color:#fff;margin:0 -20px 16px;padding:12px 20px}#abc>.bar:first-child h2{font-size:18px}#abc>.bar:first-child button{background:transparent;color:#fff;border-color:#fff5}
+#abc label{font-size:11.5px;font-weight:600;color:#475467}#abc input,#abc select{margin-top:3px;min-height:34px}#abc input:focus,#abc select:focus{outline:2px solid #2563EB;outline-offset:0}
+#abc .box{border-color:#DCE1EA;box-shadow:0 1px 3px #1018280d;padding:16px}#abc h4{margin:0 0 10px;font-size:14px;color:#172B4D;border-bottom:1px solid #E5E7EB;padding-bottom:8px}
+#abc table{font-size:12.5px}#abc th{background:#F1F4F9;color:#344054;font-size:11.5px;padding:9px 8px}#abc td{vertical-align:top;line-height:1.9}#abc tr:hover td{background-color:#F8FAFD}
+#abc td button{padding:3px 8px;font-size:12px;line-height:1.5}#abc .pre{white-space:pre}
+#abc .px{display:grid;grid-template-columns:28px minmax(0,2fr) minmax(0,2fr) auto;gap:8px;align-items:center;margin-bottom:6px;max-width:760px}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="rename">Rename</button><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button></div>
 <div class="box"><div class="bar"><b style="font-size:16px;margin-right:auto">Sales summary</b><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div><div class="sum" id="abc-dash"></div></div>
 <div class="cards" id="abc-cards"></div>
-<div class="box bar"><input id="abc-opnr" class="up" placeholder="PNR" style="max-width:180px"><select id="abc-otype" style="max-width:220px"><option value="">Reissue / Refund / Void</option><option>Reissue</option><option>Refund</option><option>Void</option></select></div>
+<div class="box bar"><input id="abc-opnr" class="up" placeholder="API or Airline PNR" style="max-width:180px"><select id="abc-otype" style="max-width:220px"><option value="">Reissue / Refund / Void</option><option>Reissue</option><option>Refund</option><option>Void</option></select></div>
 <div id="abc-op" hidden><form class="box" id="abc-opf"><h3 id="abc-optitle"></h3><div id="abc-opfields"></div><p><b id="abc-opsum"></b></p><div class="bar"><button class="p">Save</button><button type="button" data-a="opclose">Cancel</button></div></form></div>
-<form class="box" id="abc-form"><div class="bar"><button type="button" class="p" data-a="pdf">Import ticket PDF</button><span id="abc-msg"></span><input type="file" id="abc-pdf" accept=".pdf,application/pdf" hidden></div><div class="grid" id="abc-fields"></div>
+<form class="box" id="abc-form"><div class="bar"><button type="button" class="p" data-a="pdf">Import ticket PDF</button><span id="abc-msg"></span><input type="file" id="abc-pdf" accept=".pdf,application/pdf" hidden></div><h4>New ticket</h4><div class="grid" id="abc-fields"></div><h4 style="margin-top:14px">Passengers and ticket numbers</h4><div id="abc-pax"></div><button type="button" data-a="addpax">+ Add passenger</button>
 <div class="bar" style="margin:10px 0 0"><div class="sum" id="abc-calc"></div><button type="button" data-a="clear">Clear</button><button class="p" id="abc-save">Add ticket</button></div></form>
-<div class="bar"><input id="abc-q" placeholder="Search PNR or passenger name" style="max-width:340px"></div>
+<div class="bar"><input id="abc-q" placeholder="Search PNR, name or ticket number" style="max-width:340px"></div>
 <div class="box" id="abc-list"></div>
 <input type="file" id="abc-file" accept=".json" hidden>
 </div>
@@ -18435,9 +18442,14 @@ function info(o){var d=o.d||{};return o.type+' '+o.date+': '+money(o.amt)+Object
 function calc(r){var g=(+r.base||0)+(+r.tax||0),d=Math.round((+r.base||0)*(+r.disc||0))/100;return{disc:d,gross:g,net:Math.round((g-d)*100)/100}}
 function status(r){return r.ops.length?r.ops[r.ops.length-1].type:'Issued'}
 function balance(r){var b=calc(r).net;r.ops.forEach(function(o){if(o.type==='Reissue')b+=o.amt;else if(o.type==='Refund')b-=o.amt;else if(o.d)b-=o.amt;else b=o.amt});return Math.round(b*100)/100}
-var F=[['date','Date','date'],['pnr','PNR','text'],['pax','Passenger name','text'],['trip','Journey type',['One Way','Round Trip','Multicity']],['dep','Departure date','date'],['route','Route','text'],['tkt','Ticket number (optional)','text'],['base','Base fare','number'],['tax','Tax','number'],['disc','Discount % (on base fare)','number'],['rem','Remarks','text']];
-$('abc-fields').innerHTML=F.map(function(f){var a=' name="'+f[0]+'"';return'<label>'+f[1]+(Array.isArray(f[2])?'<select'+a+'>'+f[2].map(function(o){return'<option>'+o+'</option>'}).join('')+'</select>':'<input'+a+' type="'+f[2]+'"'+(f[2]==='number'?' min="0" step="0.01"'+(f[0]==='disc'?' max="100"':''):'')+(/^(pnr|route|tkt|rem)$/.test(f[0])?' class="up"':'')+(/^(date|pnr|pax|dep|base|route)$/.test(f[0])?' required':'')+'>')+'</label>'}).join('');
-function values(){var r={};F.forEach(function(f){r[f[0]]=form.elements[f[0]].value.trim()});['pnr','route','tkt','rem'].forEach(function(k){r[k]=r[k].toUpperCase()});return r}
+var F=[['date','Date','date'],['pnr','API PNR','text'],['apnr','Airline PNR','text'],['pax','','hidden'],['trip','Journey type',['One Way','Round Trip','Multicity']],['dep','Departure date','date'],['route','Route','text'],['tkt','','hidden'],['base','Base fare','number'],['tax','Tax','number'],['disc','Discount % (on base fare)','number'],['rem','Remarks','text']];
+$('abc-fields').innerHTML=F.map(function(f){var a=' name="'+f[0]+'"';return'<label'+(f[2]==='hidden'?' hidden':'')+'>'+f[1]+(Array.isArray(f[2])?'<select'+a+'>'+f[2].map(function(o){return'<option>'+o+'</option>'}).join('')+'</select>':'<input'+a+' type="'+f[2]+'"'+(f[2]==='number'?' min="0" step="0.01"'+(f[0]==='disc'?' max="100"':''):'')+(/^(pnr|apnr|route|tkt|rem)$/.test(f[0])?' class="up"':'')+(/^(date|pnr|pax|dep|base|route)$/.test(f[0])?' required':'')+'>')+'</label>'}).join('');
+function plist(r){if(r.plist)return r.plist;var n=String(r.pax||'').split(', '),t=String(r.tkt||'').split(', ').filter(Boolean);
+ return Array.from({length:Math.max(n.length,t.length)},function(_,i){return{n:n[i]||'',t:t[i]||''}})}
+function paxRows(){return[].map.call($('abc-pax').children,function(d){var i=d.getElementsByTagName('input');return{n:i[0].value.trim(),t:i[1].value.trim().toUpperCase()}})}
+function setPax(l){if(!l.length)l=[{n:'',t:''}];$('abc-pax').innerHTML=l.map(function(p,i){return'<div class="px"><b>'+(i+1)+'.</b><input placeholder="Passenger name" aria-label="Passenger name" value="'+esc(p.n)+'"'+(i?'':' required')+'><input class="up" placeholder="Ticket number(s), comma between" aria-label="Ticket numbers" value="'+esc(p.t)+'"><button type="button" data-a="delpax" data-i="'+i+'">Remove</button></div>'}).join('')}
+function values(){var pl=paxRows().filter(function(p){return p.n||p.t});
+ form.elements.pax.value=pl.map(function(p){return p.n}).filter(Boolean).join(', ');form.elements.tkt.value=pl.map(function(p){return p.t}).filter(Boolean).join(', ');var r={};F.forEach(function(f){r[f[0]]=form.elements[f[0]].value.trim()});['pnr','apnr','route','tkt','rem'].forEach(function(k){r[k]=r[k].toUpperCase()});r.plist=pl;return r}
 function tiles(l){return l.map(function(t){return'<span class="'+t[0]+'">'+t[1]+'<b>'+money(t[2])+'</b></span>'}).join('')}
 function dash(){var a=$('abc-from').value,z=$('abc-to').value,n=0,g=0,d=0,net=0,ri=0,rf=0,vc=0;
  function inR(x){return(!a||x>=a)&&(!z||x<=z)}
@@ -18445,8 +18457,8 @@ function dash(){var a=$('abc-from').value,z=$('abc-to').value,n=0,g=0,d=0,net=0,
   r.ops.forEach(function(o){if(!inR(o.date))return;if(o.type==='Reissue')ri+=o.amt;else if(o.type==='Refund')rf+=o.amt;else vc+=o.d?c.net-o.amt:o.amt})});
  $('abc-dash').innerHTML=tiles([['','Tickets sold',n],['g','Total gross',g],['o','Total discount',d],['v','Net sales',net],['g','Reissue collection',ri],['x','Refunded',rf],['o','Void charges',vc],['v','Final total',net+ri+vc-rf]])}
 function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').innerHTML=tiles([['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net]])}
-function clear(){edit=null;form.reset();form.elements.date.value=today();$('abc-save').textContent='Add ticket';preview();form.elements.route.placeholder='DAC-DXB'}
-function shown(){var q=$('abc-q').value.trim().toUpperCase();return D.rows.filter(function(r){return(filter==='All'||status(r)===filter)&&(!q||(r.pnr+' '+r.pax).toUpperCase().indexOf(q)>-1)})}
+function clear(){edit=null;form.reset();setPax([]);form.elements.date.value=today();$('abc-save').textContent='Add ticket';preview();form.elements.route.placeholder='DAC-DXB'}
+function shown(){var q=$('abc-q').value.trim().toUpperCase();return D.rows.filter(function(r){return(filter==='All'||status(r)===filter)&&(!q||(r.pnr+' '+(r.apnr||'')+' '+r.pax+' '+(r.tkt||'')).toUpperCase().indexOf(q)>-1)})}
 var EX={'One Way':'DAC-DXB','Round Trip':'DAC-DXB-DAC','Multicity':'DAC-DXB-JED-DAC'};
 function codes(v){return v.toUpperCase().split(/[^A-Z]+/).filter(function(c,i,a){return c&&c!==a[i-1]})}
 function routeCheck(fix){var el=form.elements,t=el.trip.value,c=codes(el.route.value);el.route.placeholder=EX[t];
@@ -18456,17 +18468,17 @@ function routeCheck(fix){var el=form.elements,t=el.trip.value,c=codes(el.route.v
 form.elements.trip.addEventListener('change',function(){routeCheck(true)});
 form.elements.route.addEventListener('change',function(){routeCheck(true)});
 form.elements.route.addEventListener('input',function(){routeCheck(false)});
-var H=['SL','Date','PNR','Passenger Name','Journey','Route','Departure','Base Fare','Tax','Gross','Discount %','Discount Amount','Net Payable','Remarks','Status','Balance'];
-function cells(r){var c=calc(r);return[D.rows.indexOf(r)+1,r.date,r.pnr,r.pax,r.trip,r.ops.reduce(function(v,o){return o.d&&o.d.route||v},r.route||''),depOf(r),+r.base||0,+r.tax||0,c.gross,+r.disc||0,c.disc,c.net,r.rem,status(r),balance(r)]}
+var H=['SL','Date','API PNR','Airline PNR','Passenger Name','Ticket No','Journey','Route','Departure','Base Fare','Tax','Gross','Discount %','Discount Amount','Net Payable','Remarks','Status','Balance'];
+function cells(r){var c=calc(r);return[D.rows.indexOf(r)+1,r.date,r.pnr,r.apnr||'',plist(r).map(function(p,i){return(i+1)+'. '+p.n}).join('\n'),plist(r).map(function(p){return p.t.split(/[,\s]+/).join(', ')||'-'}).concat(r.ops.filter(function(o){return o.d&&o.d.tkt}).map(function(o){return'NEW: '+o.d.tkt})).join('\n'),r.trip,r.ops.reduce(function(v,o){return o.d&&o.d.route||v},r.route||''),depOf(r),+r.base||0,+r.tax||0,c.gross,+r.disc||0,c.disc,c.net,r.rem,status(r),balance(r)]}
 function render(){
  dash();
  $('abc-title').textContent=D.name+' tickets';var nb=$('abc-nav');if(nb)nb.querySelector('span').textContent=D.name+' TKT';
  $('abc-cards').innerHTML=['All','Issued','Reissue','Refund','Void'].map(function(s){var l=D.rows.filter(function(r){return s==='All'||status(r)===s});return'<button data-a="filter" data-v="'+s+'" class="'+(filter===s?'on':'')+'">'+(s==='All'?'All tickets':s)+'<b>'+l.length+'</b>'+money(l.reduce(function(t,r){return t+balance(r)},0))+'</button>'}).join('');
  var l=shown();
  $('abc-list').innerHTML=l.length?'<table><tr>'+H.map(function(h){return'<th>'+h+'</th>'}).join('')+'<th>Actions</th></tr>'+l.map(function(r){var done=/Refund|Void/.test(status(r));
-  return'<tr data-id="'+r.id+'">'+cells(r).map(function(v,i){if(i===14){var o=r.ops[r.ops.length-1];return'<td><button class="tag '+v+'" data-a="info">'+v+(o&&o.d&&o.d.status?' - '+o.d.status:'')+'</button></td>'}return typeof v==='number'&&i?'<td class="n">'+money(v)+'</td>':'<td>'+esc(v)+'</td>'}).join('')+'<td><button data-a="copy">TKT copy</button> <button data-a="print">Print</button> '+(done?'':'<select class="act"><option value="">Action</option><option>Reissue</option><option>Refund</option><option>Void</option></select> ')+(r.ops.some(function(o){return o.d&&o.d.status==='Pending'})?'<button data-a="paid">Mark refunded</button> ':'')+(r.ops.length?'<button data-a="undo">Undo</button> ':'')+'<button data-a="edit">Edit</button> <button data-a="del">Delete</button></td></tr>'}).join('')+'</table>':(D.rows.length?'No ticket matches this search or filter.':'No tickets yet. Fill in the form above to add the first one.');
+  return'<tr data-id="'+r.id+'">'+cells(r).map(function(v,i){if(i===16){var o=r.ops[r.ops.length-1];return'<td><button class="tag '+v+'" data-a="info">'+v+(o&&o.d&&o.d.status?' - '+o.d.status:'')+'</button></td>'}return typeof v==='number'&&i?'<td class="n">'+money(v)+'</td>':'<td'+(i===4||i===5?' class="pre"':'')+'>'+esc(v)+'</td>'}).join('')+'<td><button data-a="copy">TKT copy</button> <button data-a="print">Print</button> '+(done?'':'<select class="act"><option value="">Action</option><option>Reissue</option><option>Refund</option><option>Void</option></select> ')+(r.ops.some(function(o){return o.d&&o.d.status==='Pending'})?'<button data-a="paid">Mark refunded</button> ':'')+(r.ops.length?'<button data-a="undo">Undo</button> ':'')+'<button data-a="edit">Edit</button> <button data-a="del">Delete</button></td></tr>'}).join('')+'</table>':(D.rows.length?'No ticket matches this search or filter.':'No tickets yet. Fill in the form above to add the first one.');
 }
-function ticket(r){return[D.name+' - TICKET COPY','PNR: '+r.pnr,r.tkt?'Ticket no: '+r.tkt:'','Passenger: '+r.pax,'Journey: '+r.trip,r.route?'Route: '+r.route:'','Departure: '+depOf(r),'Booking date: '+r.date,'Status: '+status(r),'Base fare: '+money(r.base),'Tax: '+money(r.tax),'Net payable: '+money(calc(r).net)].concat(r.ops.map(info),r.rem?['Remarks: '+r.rem]:[]).filter(Boolean).join('\n')}
+function ticket(r){return[D.name+' - TICKET COPY','API PNR: '+r.pnr,r.apnr?'Airline PNR: '+r.apnr:'','Passengers:',plist(r).map(function(p,i){return'  '+(i+1)+'. '+p.n+(p.t?'  -  '+p.t:'')}).join('\n'),'Journey: '+r.trip,r.route?'Route: '+r.route:'','Departure: '+depOf(r),'Booking date: '+r.date,'Status: '+status(r),'Base fare: '+money(r.base),'Tax: '+money(r.tax),'Net payable: '+money(calc(r).net)].concat(r.ops.map(info),r.rem?['Remarks: '+r.rem]:[]).filter(Boolean).join('\n')}
 function download(n,t,m){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
 var LB={code:'Reissue code',tkt:'New ticket number',dep:'New departure date',route:'New route',diff:'Fare difference',air:'Airline charge / fee',svc:'Service charge',mode:'Refund type',base:'Base fare',tax:'Tax',used:'Used segment base fare',usedtax:'Used segment tax',nontax:'Non-refundable tax',comm:'Commission adjustment / discount',airref:'Airline refund',client:'Client refund / adjustment',status:'Refund status',adj:'Adjustment given',adjamt:'Adjustment amount'};
 var OP={Reissue:'code:t tkt:t dep:d route:t diff air svc',Refund:'mode:Full_Refund|Refund|Partial_Refund|Tax_Refund base tax used usedtax nontax air comm svc status:Pending|Refunded adj:No|Yes adjamt',Void:'air svc client'},cur=null;
@@ -18489,7 +18501,7 @@ function openOp(type,r){cur={type:type,r:r};var c=calc(r),pre={base:+r.base||0,t
 function closeOp(){cur=null;$('abc-op').hidden=true;$('abc-otype').value=''}
 function pick(type,r){if(/Refund|Void/.test(status(r))){closeOp();return alert(r.pnr+' is already '+status(r)+'. Use Undo to change it.')}openOp(type,r)}
 function byPnr(){var type=$('abc-otype').value,p=$('abc-opnr').value.trim().toUpperCase();if(!type){closeOp();return}
- var l=D.rows.filter(function(r){return r.pnr===p});if(!l.length){closeOp();return alert(p?'PNR '+p+' was not found. Add the ticket first.':'Type the PNR first.')}
+ var l=D.rows.filter(function(r){return r.pnr===p||r.apnr===p});if(!l.length){closeOp();return alert(p?'PNR '+p+' was not found. Add the ticket first.':'Type the PNR first.')}
  var r=l[0];if(l.length>1){var n=prompt('Several tickets have this PNR. Type the number:\n'+l.map(function(x,i){return(i+1)+'. '+x.pax+' ('+status(x)+')'}).join('\n'),'1');r=l[n-1];if(!r){closeOp();return}}pick(type,r)}
 $('abc-otype').addEventListener('change',byPnr);
 root.addEventListener('change',function(e){var t=e.target;if(t.className!=='act'||!t.value)return;var id=t.closest('tr').dataset.id,type=t.value;t.value='';pick(type,D.rows.filter(function(x){return x.id==id})[0])});
@@ -18499,6 +18511,8 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  if(a==='close')root.hidden=true;
  else if(a==='clear'){clear();$('abc-msg').textContent=''}
  else if(a==='today'||a==='month'||a==='alltime'){var t=today();$('abc-from').value=a==='today'?t:a==='month'?t.slice(0,8)+'01':'';$('abc-to').value=a==='alltime'?'':t;dash()}
+ else if(a==='addpax'){setPax(paxRows().concat({n:'',t:''}))}
+ else if(a==='delpax'){var l=paxRows();l.splice(+b.dataset.i,1);setPax(l);preview()}
  else if(a==='pdf')$('abc-pdf').click();
  else if(a==='filter'){filter=b.dataset.v;render()}
  else if(a==='rename'){var n=prompt('Group name',D.name);if(n&&n.trim()){D.name=n.trim();save();render()}}
@@ -18512,27 +18526,33 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='paid'){r.ops.forEach(function(o){if(o.d&&o.d.status==='Pending')o.d.status='Refunded'});save();render()}
  else if(a==='undo'){if(confirm('Undo the last '+status(r)+' on '+r.pnr+'?')){r.ops.pop();save();render()}}
  else if(a==='del'){if(confirm('Delete '+r.pnr+' - '+r.pax+'?')){D.rows.splice(D.rows.indexOf(r),1);if(edit===r)clear();save();render()}}
- else if(a==='edit'){edit=r;F.forEach(function(f){form.elements[f[0]].value=r[f[0]]||''});$('abc-save').textContent='Save changes';preview();routeCheck(true);root.scrollTop=0}
+ else if(a==='edit'){edit=r;F.forEach(function(f){form.elements[f[0]].value=r[f[0]]||''});setPax(plist(r));$('abc-save').textContent='Save changes';preview();routeCheck(true);root.scrollTop=0}
 });
 form.addEventListener('submit',function(e){e.preventDefault();var v=values();if(edit)Object.assign(edit,v);else{v.id=Date.now();v.ops=[];D.rows.push(v)}save();clear();render()});
 form.addEventListener('input',preview);$('abc-from').addEventListener('change',dash);$('abc-to').addEventListener('change',dash);
-function fill(f){clear();var el=form.elements,codes=String(f.sector||f.itinerary||'').split(/[^A-Z]+/).filter(function(c,i,a){return c&&c!==a[i-1]});
+function allTickets(text){var out=[],re=/(^|[^\d+])(\d{3})[ \-]?(\d{10})(?:\s?[\-\/]\s?(\d{2}))?(?!\d)/g,m;
+ while((m=re.exec(text))){var n=m[2]+m[3];if(/^880/.test(n)||/(phone|tel|mobile|fax|contact)\W*$/i.test(text.slice(Math.max(0,m.index-15),m.index+1)))continue;
+  if(out.indexOf(n)<0)out.push(n);if(m[4]){var c=n.slice(0,11)+m[4];if(out.indexOf(c)<0)out.push(c)}}return out}
+function fill(f,text){clear();var el=form.elements,codes=String(f.sector||f.itinerary||'').split(/[^A-Z]+/).filter(function(c,i,a){return c&&c!==a[i-1]});
  var pax=(f.passengers||[]).filter(function(p){return p.name}),d=f.travelDate?new Date(f.travelDate):null;
- el.pnr.value=f.reservationPnr||f.pnr||f.airlinePnr||'';
- el.pax.value=pax.length?pax.map(function(p){return p.name}).join(', '):f.passengerName||'';
- el.tkt.value=(f.ticketNumbers||[]).join(', ');
+ el.pnr.value=f.reservationPnr||f.pnr||f.airlinePnr||'';el.apnr.value=f.airlinePnr||'';
+ var list=pax.length?pax.map(function(p){return{n:p.name,t:String(p.ticket||'').replace(/\D/g,'')}}):[{n:f.passengerName||'',t:''}];
+ var used=list.map(function(p){return p.t}),free=allTickets(text).filter(function(n){return used.indexOf(n)<0});
+ list.forEach(function(p){if(!p.t&&free.length)p.t=free.shift()});
+ if(free.length){var z=list[list.length-1];z.t=[z.t].concat(free).filter(Boolean).join(', ')}
+ setPax(list);
  el.route.value=f.sector||f.itinerary||'';
  if(codes.length>1)el.trip.value=codes.length===2?'One Way':codes.length===3&&codes[0]===codes[2]?'Round Trip':'Multicity';
  if(d&&!isNaN(d))el.dep.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
  if(f.baseFare!=null)el.base.value=f.baseFare;
  if(f.taxFare!=null)el.tax.value=f.taxFare;
  routeCheck(true);preview();
- var miss=[['pnr','PNR'],['route','route'],['pax','name'],['dep','departure date'],['base','base fare'],['tax','tax']].filter(function(k){return!el[k[0]].value}).map(function(k){return k[1]});
- $('abc-msg').textContent='Check every field, type the discount %, then Add ticket.'+(miss.length?' Not found: '+miss.join(', ')+'.':'')+(pax.length>1?' '+pax.length+' passengers: check that the fare is the total for all.':'')}
+ var miss=[['pnr','PNR'],['route','route'],['pax','name'],['dep','departure date'],['base','base fare'],['tax','tax']].filter(function(k){return k[0]==='pax'?!list[0].n:!el[k[0]].value}).map(function(k){return k[1]});
+ $('abc-msg').textContent='Check every field, type the discount %, then Add ticket.'+(miss.length?' Not found: '+miss.join(', ')+'.':'')+(pax.length>1?' '+pax.length+' passengers: check each ticket number, and that the fare is the total for all.':'')}
 $('abc-pdf').addEventListener('change',function(){var i=this,file=i.files[0],T=window.aeroTicketImport,m=$('abc-msg');if(!file)return;
  function fail(){m.textContent='Could not read this PDF. Check your internet connection, or type the ticket in.'}
  if(!T){fail();return}m.textContent='Reading ticket...';
- T.loadPdfJs(function(){T.extractPdfText(file).then(function(t){if(!t.trim())throw 0;fill(T.parseTicketText(t))}).catch(fail)},fail);i.value=''});$('abc-q').addEventListener('input',render);
+ T.loadPdfJs(function(){T.extractPdfText(file).then(function(t){if(!t.trim())throw 0;fill(T.parseTicketText(t),t)}).catch(fail)},fail);i.value=''});$('abc-q').addEventListener('input',render);
 $('abc-file').addEventListener('change',function(){var f=this.files[0],i=this;if(!f)return;f.text().then(function(t){var n=JSON.parse(t);if(!n.name||!Array.isArray(n.rows)||!n.rows.every(function(r){return Array.isArray(r.ops)}))throw 0;if(confirm('Replace current group tickets with this backup ('+n.rows.length+' tickets)?')){D=n;ok=true;save();clear();render()}}).catch(function(){alert('That file is not a group ticket backup.')}).then(function(){i.value=''})});
 function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;render()};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
 clear();render();addNav();window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
