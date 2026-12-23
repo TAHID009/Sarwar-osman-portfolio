@@ -18444,7 +18444,7 @@ load();setInterval(tick,1500);draw();
 #abc #abc-over .log th,#abc #abc-over .log td{text-align:left;white-space:normal}
 </style>
 <div id="abc" hidden>
-<div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><button data-a="activity">Activity</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button></div>
+<div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><button data-a="activity">Activity</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button></div>
 <div id="abc-over" hidden></div>
 <div class="box"><div class="shead"><b>Sales summary</b><div class="tools"><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div></div><div class="sum" id="abc-dash"></div></div>
 <div class="cards" id="abc-cards"></div>
@@ -18582,7 +18582,7 @@ function openCo(i){W.cur=i;D=W.list[i];filter='All';page=0;$('abc-q').value='';$
 $('abc-co').addEventListener('change',function(){openCo(+this.value)});
 function render(){
  dash();
- $('abc-title').textContent=D.name+' Ledger';companies();var nb=$('abc-nav');if(nb)nb.querySelector('span').textContent=D.name+' Ledger';
+ $('abc-title').textContent=D.name+' Ledger';companies();var nb=$('abc-nav');if(nb)nb.querySelector('span').textContent='Ledger';
  $('abc-cards').innerHTML=['All','Issued','Booking','Reissue','Refund','Void'].map(function(s){var l=D.rows.filter(function(r){return s==='All'||status(r)===s});return'<button type="button" data-a="filter" data-v="'+s+'" class="'+(filter===s?'on':'')+'">'+(s==='All'?'All tickets':s)+'<b>'+l.length+'</b></button>'}).join('');
  var all=shown(),pages=Math.max(1,Math.ceil(all.length/20));page=Math.min(page,pages-1);var l=all.slice(page*20,page*20+20);
  function two(a,b){return esc(a)+'<small>'+esc(b||'-')+'</small>'}
@@ -18687,7 +18687,7 @@ $('abc-pdf').addEventListener('change',function(){var i=this,file=i.files[0],T=w
  if(!T){fail();return}m.textContent='Reading ticket...';
  T.loadPdfJs(function(){T.extractPdfText(file).then(function(t){if(!t.trim())throw 0;fill(T.parseTicketText(t),t)}).catch(fail)},fail);i.value=''});$('abc-q').addEventListener('input',function(){page=0;render()});
 $('abc-file').addEventListener('change',function(){var f=this.files[0],i=this;if(!f)return;f.text().then(function(t){var n=JSON.parse(t);var L=n.list||[n];if(!L.every(function(c){return c.name&&Array.isArray(c.rows)&&c.rows.every(function(r){return Array.isArray(r.ops)})}))throw 0;if(confirm(n.list?'Replace ALL companies with this backup?':'Replace '+D.name+' with this backup?')){if(n.list){W=n;W.cur=0;D=W.list[0]}else D=n;ok=true;save();openCo(W.cur)}}).catch(function(){alert('That file is not a group ticket backup.')}).then(function(){i.value=''})});
-function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;syncCompanies();mainFirst();go('dash')};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
+function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;place();syncEntries();mainFirst();openCo(0)};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
 (function(){function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
  var pdf=$('abc-pdf').parentNode,h=form.querySelector('h4'),head=el('<div class="head"></div>');form.insertBefore(head,form.firstChild);head.appendChild(h);head.appendChild(pdf);pdf.className='';
  var card=el('<div class="box"><div class="head"><h4>Tickets</h4></div><div class="tbar"></div></div>'),bar=card.children[1],quick=$('abc-opnr').parentNode,search=$('abc-q').parentNode;
@@ -18705,11 +18705,17 @@ if(ok&&!W.seed){var SEED=[{"name":"ABC GROUP","rows":[{"id":1798016901555,"src":
  W.seed=1;var m=findCo('MAIN LEDGER');if(m){W.cur=W.list.indexOf(m);D=m}save()}
 (function(){var h=form.querySelector('.head'),t=document.createElement('button');t.type='button';t.dataset.a='toggle';t.textContent='+ New ticket';h.lastChild.appendChild(t);form.classList.add('closed')})();
 mainFirst();W.cur=0;D=W.list[0];clear();render();addNav();
-/* the ledger is the whole app; it steps aside only for the sign-in screen (add #old to the address to see the old screens) */
-function gate(){var e=$('cloud-auth-modal-backdrop');if(!e)return false;var c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0}
-var started=false;
-function home(){if(location.hash==='#old'||gate()){root.hidden=true;return}if(root.hidden){root.hidden=false;if(!started){started=true;syncCompanies();go('dash')}}}
-setTimeout(function(){home();setInterval(home,500)},1500);window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
+/* the ledger opens beside the app's own menu and closes when anything else in the app is clicked */
+function place(){var nav=$('ptc-nav'),l=0,t=0;if(nav){var el=nav,x=el.getBoundingClientRect();
+  if(x.width&&x.width<innerWidth*.4){while(el.parentElement&&el.parentElement!==document.body&&el.parentElement.getBoundingClientRect().width<innerWidth*.4)el=el.parentElement;x=el.getBoundingClientRect();if(x.left<innerWidth*.2)l=Math.max(0,x.right)}
+  else if(x.width&&x.height<120&&x.top<120)t=Math.max(0,x.bottom)}
+ root.style.left=l+'px';root.style.top=t+'px'}
+addEventListener('resize',function(){if(!root.hidden)place()});
+document.addEventListener('click',function(e){var t=e.target;if(root.hidden||!t.closest||root.contains(t)||t.closest('.flatpickr-calendar,#abc-nav'))return;if(t.closest('button,a,[role="button"],[role="tab"]'))root.hidden=true},true);
+/* entries saved in the app's own entry form after the 23 Dec export are copied into the ledger */
+function syncEntries(){var src=oldRecords().filter(function(e){return String(e.createdAt||'')>'2026-12-23T09:03:15'});if(!src.length)return;var by={};
+ src.forEach(function(e){var c=Object.assign({},e,{_id:e.createdAt}),n=String(e.agency||'').trim()||'MAIN LEDGER';if(/^abc$/i.test(n))n='ABC GROUP';var f=findCo(n);if(!f){f={name:n,rows:[]};W.list.push(f)}(by[f.name]=by[f.name]||[]).push(c)});
+ var changed=false;Object.keys(by).forEach(function(n){var f=findCo(n),r=build(f,by[n]);if(r.added||r.ops){f.rows=r.rows;changed=true}});if(changed)save()}window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
 })();
 </script>
 </body></html>
