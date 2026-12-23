@@ -18450,6 +18450,9 @@ load();setInterval(tick,1500);draw();
 #abc .seg{display:flex;flex-wrap:wrap;gap:4px}#abc h5{margin:14px 0 4px;color:#667085;font-size:12px}
 #abc .fd{display:grid;grid-template-columns:110px 80px minmax(100px,1fr) 2fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #EEF1F6}#abc .fd .tag{font-size:11.5px;font-weight:700;border-radius:20px;padding:2px 10px;text-align:center;color:#fff;background:#475467}#abc .fd .tag.Ticketing{background:#1D4ED8}#abc .fd small{color:#667085}
 #abc.over [data-a=oldrec]{display:inline-block}#abc [data-a=oldrec]{display:none}#abc.over:not(.act) [data-a=close],#abc.act [data-a=oldrec]{display:none}
+#abc #abc-list td.name small{white-space:pre-line}#abc #abc-list td.name div{margin:2px 0}
+#abc .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}@media(max-width:900px){#abc .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}#abc .kpi .st{background:#fff}
+#abc #abc-over .two{margin-bottom:0}#abc #abc-over table.dt{width:100%;border-collapse:collapse}#abc #abc-over .dt th,#abc #abc-over .dt td{border:0;border-bottom:1px solid #EEF1F6;padding:8px 6px;text-align:right;background:none}#abc #abc-over .dt th{font-size:11.5px;color:#667085}#abc #abc-over .dt th:first-child,#abc #abc-over .dt td:first-child{text-align:left}#abc .dt button{border:0;background:none;padding:0;color:#1D4ED8}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button><button data-a="oldrec">Old work record</button></div>
@@ -18486,7 +18489,11 @@ function balance(r){return Math.round((base_(r)+ssrSum(r))*100)/100}
 function base_(r){var b=calc(r).net;if(r.kind==='old'&&status(r)==='Void'){var d=r.ops[r.ops.length-1].d;return d.air+d.svc-d.client}r.ops.forEach(function(o){if(o.type==='Reissue')b+=o.amt;else if(o.type==='Refund')b-=o.amt;else if(o.d)b-=o.amt;else b=o.amt});return Math.round(b*100)/100}
 var F=[['co','Company (new name creates a ledger)','text'],['kind','Entry type',['Ticket','Booking']],['date','Date','date'],['pnr','API PNR','text'],['apnr','Airline PNR','text'],['pax','','hidden'],['trip','Journey type',['One Way','Round Trip','Multicity']],['dep','Departure date','date'],['route','Route','text'],['tkt','','hidden'],['base','Base fare','number'],['tax','Tax','number'],['disc','Discount % (on base fare)','number'],['rem','Remarks','text']];
 $('abc-fields').innerHTML='<datalist id="abc-cos"></datalist>'+F.map(function(f){var a=' name="'+f[0]+'"';return'<label'+(f[2]==='hidden'?' hidden':'')+'>'+f[1]+(Array.isArray(f[2])?'<select'+a+'>'+f[2].map(function(o){return'<option>'+o+'</option>'}).join('')+'</select>':'<input'+a+' type="'+f[2]+'"'+(f[2]==='number'?' min="0" step="0.01"'+(f[0]==='disc'?' max="100"':''):'')+(/^(pnr|apnr|route|tkt|rem)$/.test(f[0])?' class="up"':'')+(/^(date|pnr|pax|base|route)$/.test(f[0])?' required':'')+'>')+'</label>'}).join('');
-function plist(r){if(r.plist)return r.plist;var n=String(r.pax||'').split(', '),t=String(r.tkt||'').split(', ').filter(Boolean);
+function plist(r){var l=rawPax(r),nums=l.map(function(p){return p.t}).join(',').split(/[,\s]+/).filter(Boolean),m=l.length;
+ if(m<2||!nums.length||!l.slice(1).every(function(p){return!p.t}))return l;
+ var k=nums.length%m?1:nums.length/m;
+ return l.map(function(p,i){return{n:p.n,t:(i===m-1?nums.slice(i*k):nums.slice(i*k,(i+1)*k)).join(', ')}})}
+function rawPax(r){if(r.plist)return r.plist;var n=String(r.pax||'').split(', '),t=String(r.tkt||'').split(', ').filter(Boolean);
  return Array.from({length:Math.max(n.length,t.length)},function(_,i){return{n:n[i]||'',t:t[i]||''}})}
 function paxRows(){return[].map.call($('abc-pax').children,function(d){var i=d.getElementsByTagName('input');return{n:i[0].value.trim(),t:i[1].value.trim().toUpperCase()}})}
 function setPax(l){if(!l.length)l=[{n:'',t:''}];$('abc-pax').innerHTML=l.map(function(p,i){return'<div class="px"><b>'+(i+1)+'.</b><input placeholder="Passenger name" aria-label="Passenger name" value="'+esc(p.n)+'"'+(i?'':' required')+'><input class="up" placeholder="Ticket number(s), comma between" aria-label="Ticket numbers" value="'+esc(p.t)+'"><button type="button" data-a="delpax" data-i="'+i+'">Remove</button></div>'}).join('')}
@@ -18530,17 +18537,25 @@ function over(){if(view==='act')return actView();
  var cl=W.list.map(function(c,i){var v=sums(c.rows,s[0],s[1]);v.forEach(function(x,k){T[k]+=x});return{i:i,n:c.name,v:v,w:l.filter(function(x){return x.co===c.name}).length}}).filter(function(x){return x.w||x.v[7]}).sort(function(a,b){return b.w-a.w});
  var all=[];W.list.forEach(function(c){all=all.concat(c.rows)});
  var due=all.filter(function(r){return dueOf(r)>0}),pend=all.filter(function(r){return r.ops.some(function(o){return o.d&&o.d.status==='Pending'})}),book=all.filter(function(r){return status(r)==='Booking'}),k=count(l);
- $('abc-over').innerHTML='<div class="box"><div class="shead"><b>Today · '+t+'</b></div><div class="stats">'+counts(count(activities(t,t)))+'</div></div>'+
- '<div class="box"><div class="shead"><b>Performance</b>'+periodBar()+'</div><div class="stats">'+stat('v','Net sales',money(T[3]),T[0]+' sales')+stat('o','Reissue collection',money(T[4]),k.Reissue+' reissue')+stat('x','Refunded',money(T[5]),k.Refund+' refund')+stat('g','Final total',money(T[7]))+stat('n','Tickets issued',k.Tickets,k.PNRs+' PNR')+stat('p','Companies',W.list.length)+'</div></div>'+
- '<div class="two"><div class="box"><h4>Top clients by work</h4>'+bars(cl.slice(0,6).map(function(x){return['<button type="button" data-a="open" data-i="'+x.i+'">'+esc(x.n)+'</button>',x.w,x.w+(x.w===1?' job · ':' jobs · ')+money(x.v[7])]}))+'</div><div class="box"><h4>Work by type</h4>'+bars([['Ticketing',k.PNRs],['Reissue',k.Reissue],['Refund',k.Refund],['Void',k.Void],['Booking',k.Booking],['SSR',k.SSR],['Other',k.Other]].map(function(x){return[x[0],x[1],x[1]]}))+'</div></div>'+
- '<div class="box"><h4>Needs attention</h4><div class="stats">'+stat('x','Payments due',due.length,money(due.reduce(function(a,r){return a+dueOf(r)},0))+' to collect')+stat('o','Refunds pending',pend.length)+stat('p','Open bookings',book.length)+'</div></div>'+
- '<div class="box"><div class="shead"><b>Recent activity</b><button type="button" data-a="activity">View all</button></div>'+workForm()+feed(activities('','').slice(0,8))+'</div>';
- bindForm()}
+ var day=count(activities(t,t)),label=per==='today'?'Today':per==='month'?'This month':'All time';
+ function table(head,rows){return'<table class="dt"><tr>'+head.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){return'<tr>'+r.map(function(v){return'<td>'+v+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
+ $('abc-over').innerHTML='<div class="box"><div class="shead" style="border:0;margin:0;padding:0"><form id="abc-find" style="display:flex;gap:8px;flex:1;max-width:520px"><input name="q" class="up" placeholder="Search PNR or ticket number" aria-label="Search PNR or ticket number" required><button class="p">Search</button></form>'+periodBar()+'<div class="tools"><button type="button" data-a="newt">+ New ticket</button><button type="button" data-a="neww">+ Add activity</button></div></div><div id="abc-found"></div></div>'+
+ '<div class="kpi">'+stat('v','Net sales · '+label,money(T[3]),T[0]+' sales')+stat('o','Reissue collection',money(T[4]),k.Reissue+' reissue')+stat('x','Refunded',money(T[5]),k.Refund+' refund')+stat('g','Final total',money(T[7]))+'</div>'+
+ '<div class="two"><div class="box"><h4>Work summary</h4>'+table(['Work','Today',label],[['Tickets issued','Tickets'],['PNRs ticketed','PNRs'],['Reissue','Reissue'],['Refund','Refund'],['Void','Void'],['Booking','Booking'],['SSR','SSR'],['Other work','Other']].map(function(x){return[x[0],day[x[1]],'<b>'+k[x[1]]+'</b>']}))+'</div>'+
+ '<div class="box"><h4>Needs attention</h4>'+table(['Item','Count','Amount'],[['Payments due',due.length,money(due.reduce(function(a,r){return a+dueOf(r)},0))],['Refunds pending',pend.length,'-'],['Open bookings',book.length,'-']])+'</div></div>'+
+ '<div class="box" style="overflow-x:auto"><h4>Clients · '+label+'</h4>'+table(['Client','Jobs','Sales','Reissue','Refunded','Final total','Due'],cl.map(function(x){return['<button type="button" data-a="open" data-i="'+x.i+'">'+esc(x.n)+'</button>',x.w,money(x.v[3]),money(x.v[4]),money(x.v[5]),'<b>'+money(x.v[7])+'</b>',money(x.v[8])]}))+'</div>';
+ $('abc-find').addEventListener('submit',find)}
+function hay(r){return[r.pnr,r.apnr,r.tkt].concat(r.ops.map(function(o){return o.d&&o.d.tkt})).join(' ').toUpperCase().replace(/-/g,'')}
+function openFound(i,q){openCo(i);$('abc-q').value=q;page=0;render();$('abc-list').scrollIntoView({block:'center'})}
+function find(e){e.preventDefault();var q=this.elements.q.value.toUpperCase().replace(/[\s-]/g,''),m=[];if(!q)return;
+ W.list.forEach(function(c,i){var n=c.rows.filter(function(r){return hay(r).indexOf(q)>-1}).length;if(n)m.push({i:i,name:c.name,n:n})});
+ if(m.length===1)return openFound(m[0].i,q);
+ $('abc-found').innerHTML=m.length?'<p>Found in '+m.length+' ledgers:</p>'+m.map(function(x){return'<button type="button" data-a="found" data-i="'+x.i+'" data-v="'+esc(q)+'">'+esc(x.name)+' ('+x.n+')</button> '}).join(''):'<p>No ticket found for '+esc(q)+'.</p>'}
 function dash(){var v=sums(D.rows),n=v[0],g=v[1],d=v[2],net=v[3],ri=v[4],rf=v[5],vc=v[6];
  $('abc-dash').innerHTML=tiles([['','Tickets sold',n],['g','Total gross',g],['o','Total discount',d],['v','Net sales',net],['g','Reissue collection',ri],['x','Refunded',rf],['o','Void charges',vc],['v','Final total',v[7]],['x','Due outstanding',v[8]]])}
 function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').innerHTML=tiles([['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net]])}
 function clear(){edit=null;form.reset();setPax([]);form.elements.co.value=D.name;form.elements.date.value=today();$('abc-save').textContent='Add ticket';preview();form.elements.route.placeholder='DAC-DXB'}
-function shown(){var q=$('abc-q').value.trim().toUpperCase();return D.rows.filter(function(r){return(filter==='All'||status(r)===filter)&&(!q||(r.pnr+' '+(r.apnr||'')+' '+r.pax+' '+(r.tkt||'')).toUpperCase().indexOf(q)>-1)}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))})}
+function shown(){var q=$('abc-q').value.trim().toUpperCase();return D.rows.filter(function(r){return(filter==='All'||status(r)===filter)&&(!q||((r.pax||'').toUpperCase().indexOf(q)>-1||hay(r).indexOf(q.replace(/-/g,''))>-1))}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))})}
 var EX={'One Way':'DAC-DXB','Round Trip':'DAC-DXB-DAC','Multicity':'DAC-DXB-JED-DAC'};
 function codes(v){return v.toUpperCase().split(/[^A-Z]+/).filter(function(c,i,a){return c&&c!==a[i-1]})}
 function routeCheck(fix){var el=form.elements,t=el.trip.value,c=codes(el.route.value);el.route.placeholder=EX[t];
@@ -18613,7 +18628,7 @@ function render(){
  function two(a,b){return esc(a)+'<small>'+esc(b||'-')+'</small>'}
  $('abc-list').innerHTML=l.length?'<table><tr>'+['SL','Booked<small>Departure</small>','API PNR<small>Airline PNR</small>','Passenger<small>Ticket no</small>','Journey<small>Route</small>','Base fare','Tax','Gross','Discount','Net payable','Status','Balance',''].map(function(h,i){return'<th'+(i>4&&i!==10&&i<12?' class="n"':'')+'>'+h+'</th>'}).join('')+'</tr>'+l.map(function(r){
   var c=cells(r),k=calc(r),st=status(r),last=r.ops[r.ops.length-1],pend=r.ops.some(function(o){return o.d&&o.d.status==='Pending'});
-  var pax=plist(r).map(function(p,i){return'<div>'+two((i+1)+'. '+p.n,p.t)+'</div>'}).join('')+r.ops.filter(function(o){return o.d&&o.d.tkt}).map(function(o){return'<small>NEW: '+esc(o.d.tkt)+'</small>'}).join('');
+  var pax=plist(r).map(function(p,i){return'<div>'+two((i+1)+'. '+p.n,p.t.split(/[,\s]+/).filter(Boolean).join('\n'))+'</div>'}).join('')+r.ops.filter(function(o){return o.d&&o.d.tkt}).map(function(o){return'<small>NEW: '+esc(o.d.tkt)+'</small>'}).join('');
   var old=r.kind==='old',acts=(st==='Booking'?['issue']:/Refund|Void/.test(st)?[]:['Reissue','Refund','Void']).concat(['ssr'],dueOf(r)?['duepaid']:[],pend?['paid']:[],r.ops.length&&!old?['undo']:[],old?['del']:['edit','del']),names={ssr:'SSR',duepaid:'Mark due paid',issue:'Mark ticketed',paid:'Mark refunded',undo:'Undo last',edit:'Edit',del:'Delete'};
   return'<tr data-id="'+r.id+'"><td>'+c[0]+'</td><td>'+two(r.date,depOf(r))+'</td><td class="pnr">'+two(r.pnr,r.apnr)+'</td><td class="name">'+pax+'</td><td class="rt">'+two(r.trip,c[7])+(r.air||r.plat?'<small>'+esc([r.air,r.plat].filter(Boolean).join(' · '))+'</small>':'')+(st==='Booking'&&r.tl?'<small style="color:#6941C6">Time limit '+esc(r.tl)+'</small>':'')+(r.ssr||[]).map(function(x){return'<small>SSR '+esc(x.type)+': '+x.status+'</small>'}).join('')+(r.rem?'<small>'+esc(r.rem)+'</small>':'')+'</td>'+
   '<td class="n">'+money(r.base)+'</td><td class="n">'+money(r.tax)+'</td><td class="n">'+money(k.gross)+'</td><td class="n">'+two(money(k.disc),(+r.disc||0)+'%')+'</td><td class="n net">'+money(k.net)+(dueOf(r)?'<small style="color:#B42318">Due '+money(dueOf(r))+'</small>':'')+'</td>'+
@@ -18677,6 +18692,9 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='activity')go('act');
  else if(a==='delact'){if(confirm('Delete this activity?')){W.acts=W.acts.filter(function(m){return m.id!=b.dataset.i});save();over()}}
  else if(a==='open')openCo(+b.dataset.i);
+ else if(a==='newt'){go('ledger');form.classList.remove('closed');form.scrollIntoView()}
+ else if(a==='neww'){go('act');var d=root.querySelector('#abc-over details');d.open=true;d.scrollIntoView()}
+ else if(a==='found')openFound(+b.dataset.i,b.dataset.v);
  else if(a==='toggle')form.classList.toggle('closed');
  else if(a==='prev'){page--;render()}
  else if(a==='next'){page++;render()}
