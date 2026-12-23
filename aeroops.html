@@ -18398,7 +18398,7 @@ var st=document.createElement('style');st.textContent='#dx-btn{position:fixed;ri
 var btn=document.createElement('button');btn.id='dx-btn';btn.type='button';document.body.appendChild(btn);
 var box=null,cur=null;
 function close(){if(box)box.remove();box=null;cur=null}
-function open(html){if(!box){box=document.createElement('div');box.id='dx';document.body.appendChild(box);box.addEventListener('click',click)}box.innerHTML='<div><button data-a="x" style="float:right">✕</button>'+html+'</div>'}
+function open(html){if(!box){box=document.createElement('div');box.id='dx';document.body.appendChild(box);box.addEventListener('click',click)}box.className='';box.innerHTML='<div><button data-a="x" style="float:right">✕</button>'+html+'</div>'}
 function row(i,e,extra){return'<button class="r" data-a="card" data-i="'+i+'"><b>'+esc(e.pnrGds||'—')+'</b> · '+esc(acct(e))+' · '+extra+'</button>'}
 function list(){cur=null;var d=dues(),b='',r='';E().forEach(function(e,i){if(e.txn==='Booking'&&e.bookingStatus!=='CANCELLED')b+=row(i,e,esc(e.sector||''));if(e.txn==='Refund'&&e.refundStatus==='PENDING')r+=row(i,e,'Refund pending')});
  open('<h3>পেমেন্ট Due ('+d.length+')</h3>'+(d.map(function(x){return row(x.i,x.e,'৳'+money(x.d.amt)+' · '+esc(D().dueLabel(x.d)))}).join('')||'<p>কোনো due নেই।</p>')+'<h4>Issue বাকি Booking</h4>'+(b||'<p>নেই</p>')+'<h4>Refund pending</h4>'+(r||'<p>নেই</p>'))}
@@ -18411,7 +18411,7 @@ function card(i){var e=E()[i];if(!e)return list();cur=e;var a=acct(e),d=D().dueI
  if(d&&d.state!=='paid')act+='<div>টাকা পেলেন: <input id="dx-amt" type="number" min="1" value="'+d.amt+'"><select id="dx-m"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Bank</option><option>Card</option></select><button data-a="pay">Payment update</button></div>';
  open('<button data-a="list">← তালিকা</button><h3>'+esc(a)+' — লেজার</h3><p>মোট due: <b>৳'+money(tot)+'</b></p><div class="c"><b>PNR '+esc(e.pnrGds||'—')+'</b>'+f+pays+act+'<button data-a="edit">Edit / সব তথ্য</button></div>'+h);box.dataset.i=i}
 function click(ev){if(ev.target===box)return close();var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,i=E().indexOf(cur);
- if(a==='x')return close();if(a==='list')return list();if(a==='card')return card(+b.dataset.i);
+ if(a==='x')return close();if(a==='new'||a==='go'){close();if(a==='go'&&b.dataset.s==='saleslog'){if(window.ptcSetPane)window.ptcSetPane('saleslog');return}var g=document.querySelector('[data-nav="'+(a==='new'?'entrydesk':'entrylog')+'"]');if(g)g.click();return}if(a==='list')return ledger();if(a==='card')return card(+b.dataset.i);
  if(i<0)return list();var e=cur;
  if(a==='issue'||a==='edit'){close();var nav=document.querySelector('[data-nav="entrylog"]');if(nav)nav.click();setTimeout(function(){var k=E().indexOf(e);if(a==='issue'&&window.aeroIssueBooking)window.aeroIssueBooking(k);else D().editEntry(k)},300);return}
  if(a==='cancel'||a==='reopen'){if(a==='cancel'&&b.textContent!=='নিশ্চিত Cancel?'){b.textContent='নিশ্চিত Cancel?';return}D().setBookingCancelled(i,a==='cancel');return card(i)}
@@ -18420,19 +18420,33 @@ function click(ev){if(ev.target===box)return close();var b=ev.target.closest('[d
   var p={duePayments:(e.duePayments||[]).concat({date:day,amt:amt,method:box.querySelector('#dx-m').value}),paidAmount:(parseFloat(e.paidAmount)||0)+amt,dueAmount:left};
   if(!left){p.dueStatus='PAID';p.duePaidAt=now.toISOString()}D().updateEntry(i,p);return card(i)}}
 btn.addEventListener('click',list);
+document.addEventListener('click',function(ev){if(box&&ev.target.closest('#ptc-nav .ptc-nav-btn')&&!ev.target.closest('#dx-led'))close()},true);
+st.textContent+='#dx.full{left:68px;background:#F1F5FB;padding:10px}#dx.full>div{max-width:1200px}@media(max-width:800px){#dx.full{left:0}}';
 st.textContent+='#ptc-root.dx-hide .ptc-shell{grid-template-columns:minmax(0,1fr)!important;background:#F1F5FB!important}#ptc-root.dx-hide .ptc-shell>*{grid-column:1!important}#ptc-root.dx-hide #ptc-toprow-grid{display:none!important}#ptc-root #ptc-nav .dx-off,#ptc-root .ptc-nav-more{display:none!important}#dx-arrow{position:fixed;left:6px;top:6px;z-index:99991;width:34px;height:30px;border:0;border-radius:8px;background:#0B2545;color:#fff;cursor:pointer}#dx-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99989;display:flex;gap:4px;max-width:96vw;overflow-x:auto;background:#0B2545;padding:6px;border-radius:12px}#dx-bar[hidden]{display:none}#dx-bar button{white-space:nowrap;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer;background:#fff;color:#0B2545}';
 var arrow=document.createElement('button');arrow.id='dx-arrow';arrow.type='button';arrow.title='মেনু লুকান / দেখান';document.body.appendChild(arrow);
-var hide=false;try{hide=localStorage.getItem('dx_hide')==='1'}catch(x){}
-arrow.onclick=function(){hide=!hide;try{localStorage.setItem('dx_hide',hide?'1':'')}catch(x){}tick()};
+var hide=false;try{hide=localStorage.getItem('dx_hide2')==='1'}catch(x){}
+arrow.onclick=function(){hide=!hide;try{localStorage.setItem('dx_hide2',hide?'1':'')}catch(x){}tick()};
 var bar=document.createElement('div');bar.id='dx-bar';bar.hidden=true;document.body.appendChild(bar);
 [['Ticketing Book','[data-nav="entrylog"]'],['Revenue Ledger','saleslog'],['অ্যাকাউন্ট লেজার','acc'],['+ নতুন Entry','[data-nav="entrydesk"]'],['Master Data','[data-nav="master"]'],['Fare Calc','#fc-open']].forEach(function(p){var b=document.createElement('button');b.type='button';b.textContent=p[0];b.onclick=function(){if(p[1]==='acc')return accounts();if(p[1]==='saleslog'){if(window.ptcSetPane)window.ptcSetPane('saleslog');return}var x=document.querySelector(p[1]);if(x)x.click()};bar.appendChild(b)});
+var F={q:'',a:''};
+function amtOf(e){var v=e.txn==='Ticketing'||e.txn==='Booking'?e.totalFare:e.txn==='Reissue'?e.totalCollection:e.refundCharge;return(e.txn==='Refund'?-1:1)*Math.abs(parseFloat(v)||0)}
+function ledger(){cur=null;var names={};E().forEach(function(e){names[acct(e)]=1});
+ open('<h3>Ledger</h3><div><button data-a="new">+ নতুন Entry</button><button data-a="go" data-s="entrylog">Ticketing Book</button><button data-a="go" data-s="saleslog">Revenue Ledger</button></div><input id="dx-q" placeholder="PNR, ticket, passenger খুঁজুন" value="'+esc(F.q)+'"><select id="dx-a"><option value="">সব অ্যাকাউন্ট</option>'+Object.keys(names).sort().map(function(n){return'<option'+(F.a===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select><div id="dx-t" style="overflow-x:auto"></div>');
+ box.className='full';box.querySelector('#dx-q').oninput=function(){F.q=this.value;rows()};box.querySelector('#dx-a').onchange=function(){F.a=this.value;rows()};rows()}
+function rows(){var q=F.q.toLowerCase(),tot=0,due=0,n=0,h='';
+ E().map(function(e,i){return{e:e,i:i}}).sort(function(x,y){return String(y.e.date||'').localeCompare(String(x.e.date||''))}).forEach(function(r){var e=r.e;if(F.a&&acct(e)!==F.a)return;if(q&&[e.pnrGds,e.newTkt,e.pname,acct(e)].join(' ').toLowerCase().indexOf(q)<0)return;
+  var d=D().dueInfo(e),dv=d&&d.state!=='paid'?d.amt:0,v=e.txn==='Void'?0:amtOf(e);n++;due+=dv;if(e.txn!=='Booking')tot+=v;
+  h+='<tr data-a="card" data-i="'+r.i+'" style="cursor:pointer"><td>'+esc(e.date||'')+'</td><td><b>'+esc(e.pnrGds||'—')+'</b></td><td>'+esc(kind(e))+'</td><td>'+esc(acct(e))+'</td><td align="right">'+money(v)+'</td><td align="right" style="color:#B42318">'+(dv?money(dv):'—')+'</td></tr>'});
+ box.querySelector('#dx-t').innerHTML='<p>'+n+' টি · মোট ৳'+money(tot)+' · Due <b>৳'+money(due)+'</b></p><table style="width:100%;border-collapse:collapse" cellpadding="7" border="1" bordercolor="#ddd"><tr><th>তারিখ</th><th>PNR</th><th>ধরন</th><th>অ্যাকাউন্ট</th><th>Amount</th><th>Due</th></tr>'+h+'</table>'}
 function accounts(){var seen={},h='';E().forEach(function(e,i){var a=acct(e);if(seen[a])return;seen[a]=1;var n=0,t=0;E().forEach(function(x){if(acct(x)!==a)return;n++;var q=D().dueInfo(x);if(q&&q.state!=='paid')t+=q.amt});h+='<button class="r" data-a="card" data-i="'+i+'"><b>'+esc(a)+'</b> · '+n+' টি · Due ৳'+money(t)+'</button>'});open('<h3>অ্যাকাউন্ট লেজার</h3>'+(h||'<p>এখনো কোনো entry নেই।</p>'))}
 function tick(){var n=dues().length;btn.textContent='Due: '+n;btn.hidden=!E().length;
  var root=document.getElementById('ptc-root'),nav=document.getElementById('ptc-nav');if(!root||!nav)return;
  root.classList.toggle('dx-hide',hide);root.classList.toggle('aero-compact',!hide);arrow.textContent=hide?'▶':'◀';
- bar.hidden=!/^(entrylog|saleslog)$/.test(root.getAttribute('data-pane')||'');
+ bar.hidden=true;
+ var lb=document.getElementById('dx-led'),sb=nav.querySelector('[data-nav="settings"]');
+ if(!lb&&sb){lb=sb.cloneNode(true);lb.id='dx-led';lb.removeAttribute('data-nav');lb.removeAttribute('data-aero');lb.classList.remove('active');sb.before(lb);var ic=lb.querySelector('svg');if(ic)ic.innerHTML='<path d="M5 3h14v18H5z M9 3v18 M12 8h4 M12 12h4"/>';lb.addEventListener('click',function(ev){ev.stopPropagation();ledger()})}
  nav.querySelectorAll('.ptc-nav-btn').forEach(function(x){var t=x.textContent,d=x.dataset.nav;
-  var o=d==='reports'?1:d==='entrylog'?2:/Airline Directory/.test(t+x.title)?3:d==='passengers'?4:d==='settings'?5:d==='pwi'?6:0;
+  var o=d==='reports'?1:x.id==='dx-led'?2:/Airline Directory/.test(t+x.title)?3:d==='passengers'?4:d==='settings'?5:0;
   x.classList.toggle('dx-off',!o);if(o){x.style.order=o;x.style.removeProperty('display')}
   var l=x.querySelector('.aero-lbl'),name={2:'Ledger',5:'Settings & Access'}[o];if(l&&name&&l.textContent!==name)l.textContent=name;if(name)x.title=name})}
 setInterval(tick,1500);tick();
