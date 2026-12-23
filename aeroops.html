@@ -18414,10 +18414,26 @@ load();setInterval(tick,1500);draw();
 #abc table{font-size:12.5px}#abc th{background:#F1F4F9;color:#344054;font-size:11.5px;padding:9px 8px}#abc td{vertical-align:top;line-height:1.9}#abc tr:hover td{background-color:#F8FAFD}
 #abc td button{padding:3px 8px;font-size:12px;line-height:1.5}#abc .pre{white-space:pre}
 #abc .px{display:grid;grid-template-columns:28px minmax(0,2fr) minmax(0,2fr) auto;gap:8px;align-items:center;margin-bottom:6px;max-width:760px}
+#abc .shead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #E5E7EB;padding-bottom:12px;margin-bottom:12px}
+#abc .shead>b{font-size:16px;color:#172B4D}#abc .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#abc .tools label{display:flex;align-items:center;gap:6px;margin:0}#abc .tools input{width:150px;margin:0;height:34px}#abc .tools button{height:34px}
+#abc #abc-dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:0}
+#abc td.act-cell{white-space:nowrap}#abc td button.ic{width:28px;height:28px;padding:0;font-size:15px;line-height:1;margin-right:3px;vertical-align:middle}#abc td button.ic.del{color:#B42318;border-color:#F3C6C2}
+#abc td select.act{width:84px;min-height:28px;height:28px;margin:0 3px 0 0;font-size:12px;vertical-align:middle}
+#abc>*:not(.bar:first-child){max-width:1600px;margin-left:auto;margin-right:auto}
+#abc .box{border-radius:10px;padding:18px 20px;margin-bottom:16px}
+#abc #abc-dash{grid-template-columns:repeat(8,minmax(0,1fr))}@media(max-width:1200px){#abc #abc-dash{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:600px){#abc #abc-dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#abc .sum span{border-width:1px;border-left-width:1px;border-top-width:3px;border-radius:8px;font-size:11.5px;font-weight:600;color:#475467}#abc .sum b{color:#101828;font-size:18px;font-variant-numeric:tabular-nums}
+#abc #abc-fields{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}@media(max-width:900px){#abc #abc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#abc .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #E5E7EB;padding-bottom:12px;margin-bottom:14px}#abc .head h4{margin:0;border:0;padding:0;font-size:16px}#abc .head>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#abc #abc-cards{display:flex;flex-wrap:wrap;gap:6px;margin:0}#abc #abc-cards button{display:flex;gap:8px;align-items:center;border-radius:20px;padding:6px 14px}#abc #abc-cards b{font-size:12px;background:#8882;border-radius:10px;padding:0 8px}
+#abc .tbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#abc .tbar input,#abc .tbar select{width:230px;margin:0}#abc .tbar #abc-q{margin-right:auto}
+#abc-list{overflow-x:auto;border:1px solid #E5E7EB;border-radius:8px}#abc th,#abc td{padding-left:6px;padding-right:6px}#abc td{vertical-align:middle}#abc td.pre{vertical-align:middle}
+#abc th:nth-child(n+10):nth-child(-n+15),#abc th:nth-child(18){text-align:right}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="rename">Rename</button><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button></div>
-<div class="box"><div class="bar"><b style="font-size:16px;margin-right:auto">Sales summary</b><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div><div class="sum" id="abc-dash"></div></div>
+<div class="box"><div class="shead"><b>Sales summary</b><div class="tools"><label>From <input type="date" id="abc-from"></label><label>To <input type="date" id="abc-to"></label><button type="button" data-a="today">Today</button><button type="button" data-a="month">This month</button><button type="button" data-a="alltime">All time</button></div></div><div class="sum" id="abc-dash"></div></div>
 <div class="cards" id="abc-cards"></div>
 <div class="box bar"><input id="abc-opnr" class="up" placeholder="API or Airline PNR" style="max-width:180px"><select id="abc-otype" style="max-width:220px"><option value="">Reissue / Refund / Void</option><option>Reissue</option><option>Refund</option><option>Void</option></select></div>
 <div id="abc-op" hidden><form class="box" id="abc-opf"><h3 id="abc-optitle"></h3><div id="abc-opfields"></div><p><b id="abc-opsum"></b></p><div class="bar"><button class="p">Save</button><button type="button" data-a="opclose">Cancel</button></div></form></div>
@@ -18473,10 +18489,10 @@ function cells(r){var c=calc(r);return[D.rows.indexOf(r)+1,r.date,r.pnr,r.apnr||
 function render(){
  dash();
  $('abc-title').textContent=D.name+' tickets';var nb=$('abc-nav');if(nb)nb.querySelector('span').textContent=D.name+' TKT';
- $('abc-cards').innerHTML=['All','Issued','Reissue','Refund','Void'].map(function(s){var l=D.rows.filter(function(r){return s==='All'||status(r)===s});return'<button data-a="filter" data-v="'+s+'" class="'+(filter===s?'on':'')+'">'+(s==='All'?'All tickets':s)+'<b>'+l.length+'</b>'+money(l.reduce(function(t,r){return t+balance(r)},0))+'</button>'}).join('');
+ $('abc-cards').innerHTML=['All','Issued','Reissue','Refund','Void'].map(function(s){var l=D.rows.filter(function(r){return s==='All'||status(r)===s});return'<button type="button" data-a="filter" data-v="'+s+'" class="'+(filter===s?'on':'')+'">'+(s==='All'?'All tickets':s)+'<b>'+l.length+'</b></button>'}).join('');
  var l=shown();
  $('abc-list').innerHTML=l.length?'<table><tr>'+H.map(function(h){return'<th>'+h+'</th>'}).join('')+'<th>Actions</th></tr>'+l.map(function(r){var done=/Refund|Void/.test(status(r));
-  return'<tr data-id="'+r.id+'">'+cells(r).map(function(v,i){if(i===16){var o=r.ops[r.ops.length-1];return'<td><button class="tag '+v+'" data-a="info">'+v+(o&&o.d&&o.d.status?' - '+o.d.status:'')+'</button></td>'}return typeof v==='number'&&i?'<td class="n">'+money(v)+'</td>':'<td'+(i===4||i===5?' class="pre"':'')+'>'+esc(v)+'</td>'}).join('')+'<td><button data-a="copy">TKT copy</button> <button data-a="print">Print</button> '+(done?'':'<select class="act"><option value="">Action</option><option>Reissue</option><option>Refund</option><option>Void</option></select> ')+(r.ops.some(function(o){return o.d&&o.d.status==='Pending'})?'<button data-a="paid">Mark refunded</button> ':'')+(r.ops.length?'<button data-a="undo">Undo</button> ':'')+'<button data-a="edit">Edit</button> <button data-a="del">Delete</button></td></tr>'}).join('')+'</table>':(D.rows.length?'No ticket matches this search or filter.':'No tickets yet. Fill in the form above to add the first one.');
+  return'<tr data-id="'+r.id+'">'+cells(r).map(function(v,i){if(i===16){var o=r.ops[r.ops.length-1];return'<td><button class="tag '+v+'" data-a="info">'+v+(o&&o.d&&o.d.status?' - '+o.d.status:'')+'</button></td>'}return typeof v==='number'&&i?'<td class="n">'+money(v)+'</td>':'<td'+(i===4||i===5?' class="pre"':'')+'>'+esc(v)+'</td>'}).join('')+'<td class="act-cell">'+(done?'':'<select class="act"><option value="">Action</option><option>Reissue</option><option>Refund</option><option>Void</option></select> ')+(r.ops.some(function(o){return o.d&&o.d.status==='Pending'})?'<button class="ic" data-a="paid" title="Mark refunded" aria-label="Mark refunded">✓</button> ':'')+(r.ops.length?'<button class="ic" data-a="undo" title="Undo last action" aria-label="Undo last action">↶</button> ':'')+'<button class="ic" data-a="edit" title="Edit" aria-label="Edit">✎</button> <button class="ic del" data-a="del" title="Delete" aria-label="Delete">✕</button> </td></tr>'}).join('')+'</table>':(D.rows.length?'No ticket matches this search or filter.':'No tickets yet. Fill in the form above to add the first one.');
 }
 function ticket(r){return[D.name+' - TICKET COPY','API PNR: '+r.pnr,r.apnr?'Airline PNR: '+r.apnr:'','Passengers:',plist(r).map(function(p,i){return'  '+(i+1)+'. '+p.n+(p.t?'  -  '+p.t:'')}).join('\n'),'Journey: '+r.trip,r.route?'Route: '+r.route:'','Departure: '+depOf(r),'Booking date: '+r.date,'Status: '+status(r),'Base fare: '+money(r.base),'Tax: '+money(r.tax),'Net payable: '+money(calc(r).net)].concat(r.ops.map(info),r.rem?['Remarks: '+r.rem]:[]).filter(Boolean).join('\n')}
 function download(n,t,m){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
@@ -18519,7 +18535,7 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='csv')download(D.name+'-tickets.csv','\ufeff'+[H].concat(shown().map(cells)).map(function(x){return x.map(function(v){v=String(v);if(/^[=+@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n'),'text/csv');
  else if(a==='backup')download(D.name+'-backup.json',JSON.stringify(D),'application/json');
  else if(a==='restore')$('abc-file').click();
- else if(a==='copy'){var t=ticket(r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copied'},function(){prompt('Copy the ticket text',t)})}
+ else if(a==='copy'){var t=ticket(r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='✓';setTimeout(function(){b.textContent='⧉'},1500)},function(){prompt('Copy the ticket text',t)})}
  else if(a==='print'){var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.onload=function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){f.remove()},60000)};f.srcdoc='<pre style="font:15px/1.8 monospace;white-space:pre-wrap">'+esc(ticket(r))+'</pre>';document.body.appendChild(f)}
  else if(a==='opclose')closeOp();
  else if(a==='info')alert(r.ops.length?r.ops.map(info).join('\n\n'):'Issued. No reissue, refund or void yet.');
@@ -18555,6 +18571,11 @@ $('abc-pdf').addEventListener('change',function(){var i=this,file=i.files[0],T=w
  T.loadPdfJs(function(){T.extractPdfText(file).then(function(t){if(!t.trim())throw 0;fill(T.parseTicketText(t),t)}).catch(fail)},fail);i.value=''});$('abc-q').addEventListener('input',render);
 $('abc-file').addEventListener('change',function(){var f=this.files[0],i=this;if(!f)return;f.text().then(function(t){var n=JSON.parse(t);if(!n.name||!Array.isArray(n.rows)||!n.rows.every(function(r){return Array.isArray(r.ops)}))throw 0;if(confirm('Replace current group tickets with this backup ('+n.rows.length+' tickets)?')){D=n;ok=true;save();clear();render()}}).catch(function(){alert('That file is not a group ticket backup.')}).then(function(){i.value=''})});
 function addNav(){var nav=document.getElementById('ptc-nav');if(!nav||$('abc-nav'))return;var b=document.createElement('button');b.type='button';b.id='abc-nav';b.className='ptc-nav-btn ao-nav';b.innerHTML='<span></span>';b.onclick=function(){root.hidden=false;render()};var se=nav.querySelector('[data-ao="se"]');nav.insertBefore(b,se);render()}
+(function(){function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild}
+ var pdf=$('abc-pdf').parentNode,h=form.querySelector('h4'),head=el('<div class="head"></div>');form.insertBefore(head,form.firstChild);head.appendChild(h);head.appendChild(pdf);pdf.className='';
+ var card=el('<div class="box"><div class="head"><h4>Tickets</h4></div><div class="tbar"></div></div>'),bar=card.children[1],quick=$('abc-opnr').parentNode,search=$('abc-q').parentNode;
+ root.insertBefore(card,form.nextSibling);card.firstChild.appendChild($('abc-cards'));bar.appendChild($('abc-q'));bar.appendChild($('abc-opnr'));bar.appendChild($('abc-otype'));
+ card.appendChild($('abc-op'));card.appendChild($('abc-list'));$('abc-list').className='';quick.remove();search.remove()})();
 clear();render();addNav();window.addEventListener('load',function(){addNav();setTimeout(addNav,1500)});
 })();
 </script>
