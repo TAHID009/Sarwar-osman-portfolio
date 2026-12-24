@@ -18437,7 +18437,7 @@ load();setInterval(tick,1500);draw();
 #abc button svg{width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #abc>.bar:first-child select{width:auto;margin:0;min-width:170px}.flatpickr-calendar{z-index:100000!important;font-family:system-ui,sans-serif;border-radius:12px!important}
 #abc form.closed>*:not(.head){display:none!important}#abc form.closed{padding-top:12px;padding-bottom:12px}#abc form.closed>.head{border:0;margin:0;padding:0}
-#abc.over>*:not(.bar:first-child):not(#abc-over){display:none!important}#abc-over table{width:100%;border-collapse:collapse}#abc-over th,#abc-over td{border:1px solid #E4E7EC;padding:8px 10px;text-align:right}#abc-over th{background:#F1F4F9}#abc-over td:first-child,#abc-over th:first-child{text-align:left}#abc-over tr.tot td{font-weight:700;background:#ECFDF3}
+#abc.over>*:not(.bar:first-child):not(#abc-over):not(#abc-card){display:none!important}#abc-over table{width:100%;border-collapse:collapse}#abc-over th,#abc-over td{border:1px solid #E4E7EC;padding:8px 10px;text-align:right}#abc-over th{background:#F1F4F9}#abc-over td:first-child,#abc-over th:first-child{text-align:left}#abc-over tr.tot td{font-weight:700;background:#ECFDF3}
 #abc .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px}
 #abc.over [data-a=rename],#abc.over [data-a=delco],#abc.over [data-a=csv],#abc.over [data-a=xls],#abc.over #abc-co{display:none}
 #abc>.bar:first-child button.on{background:#fff;color:#172B4D}
@@ -18457,6 +18457,11 @@ load();setInterval(tick,1500);draw();
 @media(max-width:980px){#abc-fold{display:none}}
 @media(min-width:981px){#ptc-root.aero-compact #abc-fold{align-self:center}#ptc-root.aero-compact #ptc-nav .ptc-nav-btn{font-size:0!important}#ptc-root.aero-compact #ptc-nav .ptc-nav-btn>span{display:none!important}#ptc-root.aero-compact #ptc-nav .ptc-nav-btn svg{margin:0!important}}
 #abc #abc-over .due th:nth-child(-n+4),#abc #abc-over .due td:nth-child(-n+4){text-align:left}
+#abc-card{position:fixed;inset:0;z-index:5;background:#0007;overflow:auto;padding:30px 14px}#abc-card[hidden]{display:none}#abc-card>.box{max-width:720px;margin:auto}
+#abc .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}#abc .info span{display:block;font-size:11px;color:#667085}#abc-card p{margin:4px 0}
+#abc .stats.sm{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:16px}#abc .stats.sm .st{background:#fff;padding:8px 12px}#abc .stats.sm .st b{font-size:18px}
+#abc button.tile{padding:0;border:0;background:none;text-align:left}#abc .tile .st{display:block}#abc .tile b,#abc .tile span,#abc .tile small{display:block}
+#abc .clients{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-items:start}#abc .clients .box{margin:0;padding:12px 16px}#abc .clients summary{display:flex;justify-content:space-between;gap:10px;margin:0}#abc .clients details[open] summary{margin-bottom:10px}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Rename</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button><button data-a="oldrec">Old work record</button></div>
@@ -18469,6 +18474,7 @@ load();setInterval(tick,1500);draw();
 <div class="bar" style="margin:10px 0 0"><div class="sum" id="abc-calc"></div><button type="button" data-a="clear">Clear</button><button class="p" id="abc-save">Add ticket</button></div></form>
 <div class="bar"><input id="abc-q" placeholder="Search PNR, name or ticket number" style="max-width:340px"></div>
 <div class="box" id="abc-list"></div>
+<div id="abc-card" hidden></div>
 <input type="file" id="abc-file" accept=".json" hidden>
 </div>
 <script id="abc-tkt-js">
@@ -18545,26 +18551,53 @@ function payUpdate(r){var left=dueOf(r);
  save();if(view==='ledger')render();else over()}
 function findRow(id){var f;W.list.forEach(function(c){c.rows.forEach(function(r){if(r.id==id&&!f)f=r})});return f}
 function dueView(){var l=dueRows(),sum=function(x){return money(x.reduce(function(a,y){return a+y.d},0))},late=l.filter(function(x){return x.late});
- $('abc-over').innerHTML='<div class="kpi">'+stat('o','Payments due',l.length,sum(l)+' to collect')+stat('x','Overdue',late.length,sum(late))+'</div><div class="box" style="overflow-x:auto"><h4>Due payments</h4>'+(l.length?'<table class="dt due"><tr><th>Due date</th><th>Client</th><th>PNR</th><th>Passenger</th><th>Payable</th><th>Due</th><th>Action</th></tr>'+l.map(function(x){var r=x.r,p=plist(r);return'<tr><td'+(x.late?' style="color:#B42318;font-weight:700"':'')+'>'+esc(r.due||'Not set')+(x.late?' (overdue)':'')+'</td><td>'+esc(x.c.name)+'</td><td><button type="button" data-a="found" data-i="'+x.i+'" data-v="'+esc(r.pnr)+'">'+esc(r.pnr)+'</button></td><td>'+esc((p[0]||{}).n||'')+(p.length>1?' +'+(p.length-1):'')+'</td><td>'+money(total(r))+'</td><td><b>'+money(x.d)+'</b></td><td><button type="button" data-a="recv" data-i="'+r.id+'">Update payment</button></td></tr>'}).join('')+'</table>':'<p>No payment is due.</p>')+'</div>'}
+ $('abc-over').innerHTML='<div class="kpi">'+stat('o','Payments due',l.length,sum(l)+' to collect')+stat('x','Overdue',late.length,sum(late))+'</div><div class="box" style="overflow-x:auto"><h4>Due payments</h4>'+(l.length?'<table class="dt due"><tr><th>Due date</th><th>Client</th><th>PNR</th><th>Passenger</th><th>Payable</th><th>Due</th><th>Action</th></tr>'+l.map(function(x){var r=x.r,p=plist(r);return'<tr><td'+(x.late?' style="color:#B42318;font-weight:700"':'')+'>'+esc(r.due||'Not set')+(x.late?' (overdue)':'')+'</td><td>'+esc(x.c.name)+'</td><td><button type="button" data-a="card" data-i="'+x.i+':'+r.id+'">'+esc(r.pnr)+'</button></td><td>'+esc((p[0]||{}).n||'')+(p.length>1?' +'+(p.length-1):'')+'</td><td>'+money(total(r))+'</td><td><b>'+money(x.d)+'</b></td><td><button type="button" data-a="card" data-i="'+x.i+':'+r.id+'">Update payment</button></td></tr>'}).join('')+'</table>':'<p>No payment is due.</p>')+'</div>'}
 function over(){if(view==='act')return actView();if(view==='due')return dueView();
  var s=span(per),t=today(),l=activities(s[0],s[1]),T=[0,0,0,0,0,0,0,0,0];
  var cl=W.list.map(function(c,i){var v=sums(c.rows,s[0],s[1]);v.forEach(function(x,k){T[k]+=x});return{i:i,n:c.name,v:v,w:l.filter(function(x){return x.co===c.name}).length}}).filter(function(x){return x.w||x.v[7]}).sort(function(a,b){return b.w-a.w});
  var all=[];W.list.forEach(function(c){all=all.concat(c.rows)});
  var due=all.filter(function(r){return dueOf(r)>0}),pend=all.filter(function(r){return r.ops.some(function(o){return o.d&&o.d.status==='Pending'})}),book=all.filter(function(r){return status(r)==='Booking'}),k=count(l);
  var day=count(activities(t,t)),label=per==='today'?'Today':per==='month'?'This month':'All time';
- function table(head,rows){return'<table class="dt"><tr>'+head.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){return'<tr>'+r.map(function(v){return'<td>'+v+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
- $('abc-over').innerHTML='<div class="box"><div class="shead" style="border:0;margin:0;padding:0"><form id="abc-find" style="display:flex;gap:8px;flex:1;max-width:520px"><input name="q" class="up" placeholder="Search PNR or ticket number" aria-label="Search PNR or ticket number" required><button class="p">Search</button></form>'+periodBar()+'<div class="tools"><button type="button" data-a="due" style="color:#B42318">Due: '+dueRows().length+'</button><button type="button" data-a="newt">+ New ticket</button><button type="button" data-a="neww">+ Add activity</button></div></div><div id="abc-found"></div></div>'+
+ function tile(act,html){return'<button type="button" class="tile" data-a="'+act+'">'+html+'</button>'}
+ var adj=adjRows(),list=att==='refund'?adj:att==='booking'?allRows().filter(function(x){return status(x.r)==='Booking'}):null;
+ $('abc-over').innerHTML='<div class="box"><div class="shead" style="border:0;margin:0;padding:0"><form id="abc-find" style="display:flex;gap:8px;flex:1;max-width:520px"><input name="q" class="up" placeholder="Search PNR or ticket number" aria-label="Search PNR or ticket number" required><button class="p">Search</button></form>'+periodBar()+'<div class="tools"><button type="button" data-a="newt">+ New ticket</button><button type="button" data-a="neww">+ Add activity</button></div></div><div id="abc-found"></div></div>'+
  '<div class="kpi">'+stat('v','Net sales · '+label,money(T[3]),T[0]+' sales')+stat('o','Reissue collection',money(T[4]),k.Reissue+' reissue')+stat('x','Refunded',money(T[5]),k.Refund+' refund')+stat('g','Final total',money(T[7]))+'</div>'+
- '<div class="two"><div class="box"><h4>Work summary</h4>'+table(['Work','Today',label],[['Tickets issued','Tickets'],['PNRs ticketed','PNRs'],['Reissue','Reissue'],['Refund','Refund'],['Void','Void'],['Booking','Booking'],['SSR','SSR'],['Other work','Other']].map(function(x){return[x[0],day[x[1]],'<b>'+k[x[1]]+'</b>']}))+'</div>'+
- '<div class="box"><h4>Needs attention</h4>'+table(['Item','Count','Amount'],[['<button type="button" data-a="due">Payments due ('+due.length+') ›</button>',due.length,money(due.reduce(function(a,r){return a+dueOf(r)},0))],['Refunds pending',pend.length,'-'],['Open bookings',book.length,'-']])+'</div></div>'+
- '<div class="box" style="overflow-x:auto"><h4>Clients · '+label+'</h4>'+table(['Client','Jobs','Sales','Reissue','Refunded','Final total','Due'],cl.map(function(x){return['<button type="button" data-a="open" data-i="'+x.i+'">'+esc(x.n)+'</button>',x.w,money(x.v[3]),money(x.v[4]),money(x.v[5]),'<b>'+money(x.v[7])+'</b>',money(x.v[8])]}))+'</div>';
+ '<h4>Work summary · '+label+'</h4><div class="stats sm">'+[['g','Tickets issued','Tickets'],['g','PNRs ticketed','PNRs'],['o','Reissue','Reissue'],['x','Refund','Refund'],['n','Void','Void'],['p','Booking','Booking'],['v','SSR','SSR'],['n','Other work','Other']].map(function(x){return stat(x[0],x[1],k[x[2]],'Today: '+day[x[2]])}).join('')+'</div>'+
+ '<h4>Needs attention</h4><div class="stats sm">'+tile('due',stat('x','Payments due',due.length,money(due.reduce(function(a,r){return a+dueOf(r)},0))+' ›'))+tile('attr',stat('o','Refund adjustment',adj.length,'View PNRs ›'))+tile('attb',stat('p','Open bookings',book.length,'View PNRs ›'))+'</div>'+
+ (list?'<div class="box"><h4>'+(att==='refund'?'Refund adjustment PNRs':'Booking PNRs')+'</h4>'+(list.length?list.map(function(x){return'<button type="button" data-a="card" data-i="'+x.key+'">'+esc(x.r.pnr)+' · '+esc(x.c.name)+'</button> '}).join(''):'<p>Nothing is waiting.</p>')+'</div>':'')+
+ '<h4>Clients · '+label+'</h4><div class="clients">'+cl.map(function(x){return'<details class="box"><summary><span>'+esc(x.n)+'</span><b>'+money(x.v[7])+'</b></summary><div class="stats sm">'+[['g','Jobs',x.w],['v','Sales',money(x.v[3])],['o','Reissue',money(x.v[4])],['x','Refunded',money(x.v[5])],['x','Due',money(x.v[8])]].map(function(y){return stat(y[0],y[1],y[2])}).join('')+'</div><button type="button" data-a="open" data-i="'+x.i+'">Open ledger</button></details>'}).join('')+'</div>';
  $('abc-find').addEventListener('submit',find)}
 function hay(r){return[r.pnr,r.apnr,r.tkt].concat(r.ops.map(function(o){return o.d&&o.d.tkt})).join(' ').toUpperCase().replace(/-/g,'')}
 function openFound(i,q){openCo(i);$('abc-q').value=q;page=0;render();$('abc-list').scrollIntoView({block:'center'})}
-function find(e){e.preventDefault();var q=this.elements.q.value.toUpperCase().replace(/[\s-]/g,''),m=[];if(!q)return;
- W.list.forEach(function(c,i){var n=c.rows.filter(function(r){return hay(r).indexOf(q)>-1}).length;if(n)m.push({i:i,name:c.name,n:n})});
- if(m.length===1)return openFound(m[0].i,q);
- $('abc-found').innerHTML=m.length?'<p>Found in '+m.length+' ledgers:</p>'+m.map(function(x){return'<button type="button" data-a="found" data-i="'+x.i+'" data-v="'+esc(q)+'">'+esc(x.name)+' ('+x.n+')</button> '}).join(''):'<p>No ticket found for '+esc(q)+'.</p>'}
+var att='',shownKey='';
+function allRows(){var l=[];W.list.forEach(function(c,i){c.rows.forEach(function(r){l.push({key:i+':'+r.id,i:i,c:c,r:r})})});return l}
+function byKey(k){return allRows().filter(function(x){return x.key===k})[0]}
+function adjOp(r){return r.ops.filter(function(o){return o.type==='Refund'&&o.d&&(o.d.status==='Pending'||o.d.adj==='No')})[0]}
+function adjRows(){return allRows().filter(function(x){return adjOp(x.r)})}
+function showCard(key){var x=byKey(key),box=$('abc-card');if(!x){box.hidden=true;return}shownKey=key;var r=x.r,c=calc(r),st=status(r),o=adjOp(r);
+ function row(a,b){return b?'<div><span>'+a+'</span><b>'+esc(b)+'</b></div>':''}
+ var acts=(st==='Booking'?[['cissue','Mark issued'],['ccancel','Cancel booking']]:st==='Cancelled'?[['creopen','Reopen booking']]:[]).concat(st==='Cancelled'?[]:[['cpay',dueOf(r)?'Receive due payment':'Payment / due update']],o&&o.d.status==='Pending'?[['cair','Airline refunded']]:[],o&&o.d.adj!=='Yes'?[['cadj','Adjustment given']]:[]);
+ box.innerHTML='<div class="box"><div class="shead"><b>'+esc(r.pnr)+' <span class="tag '+st+'">'+st+'</span></b><button type="button" data-a="cclose" aria-label="Close">✕</button></div><div class="info">'+row('Client',x.c.name)+row('Airline PNR',r.apnr)+row('Journey',r.trip)+row('Route',r.route)+row('Airline',r.air)+row('Platform',r.plat)+row('Booked',r.date)+row('Departure',depOf(r))+row('Time limit',r.tl)+row('Remarks',r.rem)+'</div>'+
+ '<h4>Passengers</h4>'+plist(r).map(function(p,n){return'<p>'+(n+1)+'. '+esc(p.n)+'<br><small>'+esc(p.t||'-')+'</small></p>'}).join('')+
+ '<h4>Fare and payment</h4><div class="stats sm">'+[['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net],['g','Balance',balance(r)],['x','Due',dueOf(r)]].map(function(y){return stat(y[0],y[1],money(y[2]),y[1]==='Due'&&dueOf(r)&&r.due?'By '+r.due:'')}).join('')+'</div>'+
+ (r.pays||[]).map(function(p){return'<p>Received '+money(p.amt)+' on '+p.date+'</p>'}).join('')+
+ (r.ops.length?'<h4>History</h4>'+r.ops.map(function(q){return'<p style="white-space:pre-line">'+esc(info(q))+'</p>'}).join(''):'')+
+ (r.ssr||[]).map(function(q){return'<p>SSR '+esc(q.type)+' · '+q.status+'</p>'}).join('')+
+ '<div class="bar" style="margin:12px 0 0">'+acts.map(function(y){return'<button type="button" class="p" data-a="'+y[0]+'">'+y[1]+'</button>'}).join('')+'<button type="button" data-a="cledger">Open in ledger</button></div></div>';
+ box.hidden=false}
+function cardAct(a){var x=byKey(shownKey);if(a==='cclose'||!x){$('abc-card').hidden=true;return}var r=x.r,o=adjOp(r);
+ if(a==='cledger'){$('abc-card').hidden=true;return openFound(x.i,r.pnr)}
+ if(a==='cpay')payUpdate(r);
+ else if(a==='cissue'){if(!confirm('Mark '+r.pnr+' as issued?'))return;r.kind='Ticket';r.date=today();save()}
+ else if(a==='ccancel'){if(!confirm('Cancel booking '+r.pnr+'?'))return;r.kind='Cancelled';save()}
+ else if(a==='creopen'){r.kind='Booking';save()}
+ else if(a==='cair'){if(!confirm('Has the airline refunded '+r.pnr+'?'))return;o.d.status='Refunded';save()}
+ else if(a==='cadj'){var v=prompt('Adjustment amount given to the client:',o.amt);if(v===null)return;v=Number(String(v).replace(/,/g,''));if(!(v>=0))return alert('Enter a number, 0 or more.');o.d.adj='Yes';o.d.adjamt=v;o.d.adjdate=today();save()}
+ if(view==='ledger')render();else over();showCard(x.key)}
+function find(e){e.preventDefault();var q=this.elements.q.value.toUpperCase().replace(/[\s-]/g,'');if(!q)return;
+ var m=allRows().filter(function(x){return hay(x.r).indexOf(q)>-1});
+ if(m.length===1)return showCard(m[0].key);
+ $('abc-found').innerHTML=m.length?'<p>'+m.length+' matches:</p>'+m.slice(0,20).map(function(x){return'<button type="button" data-a="card" data-i="'+x.key+'">'+esc(x.r.pnr)+' · '+esc(x.c.name)+' · '+status(x.r)+'</button> '}).join(''):'<p>No ticket found for '+esc(q)+'.</p>'}
 function dash(){var v=sums(D.rows),n=v[0],g=v[1],d=v[2],net=v[3],ri=v[4],rf=v[5],vc=v[6];
  $('abc-dash').innerHTML=tiles([['','Tickets sold',n],['g','Total gross',g],['o','Total discount',d],['v','Net sales',net],['g','Reissue collection',ri],['x','Refunded',rf],['o','Void charges',vc],['v','Final total',v[7]],['x','Due outstanding',v[8]]])}
 function preview(){if(!form.elements.route.value)form.elements.route.setCustomValidity('');var c=calc(values());$('abc-calc').innerHTML=tiles([['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net]])}
@@ -18644,7 +18677,7 @@ function render(){
   var c=cells(r),k=calc(r),st=status(r),last=r.ops[r.ops.length-1],pend=r.ops.some(function(o){return o.d&&o.d.status==='Pending'});
   var pax=plist(r).map(function(p,i){return'<div>'+two((i+1)+'. '+p.n,p.t.split(/[,\s]+/).filter(Boolean).join('\n'))+'</div>'}).join('')+r.ops.filter(function(o){return o.d&&o.d.tkt}).map(function(o){return'<small>NEW: '+esc(o.d.tkt)+'</small>'}).join('');
   var old=r.kind==='old',acts=(st==='Cancelled'?['reopen']:st==='Booking'?['issue','cancel']:/Refund|Void/.test(st)?[]:['Reissue','Refund','Void']).concat(['ssr','pay'],dueOf(r)?['duepaid']:[],pend?['paid']:[],r.ops.length&&!old?['undo']:[],old?['del']:['edit','del']),names={ssr:'SSR',pay:'Payment / due update',cancel:'Cancel booking',reopen:'Reopen booking',duepaid:'Mark due paid',issue:'Mark issued',paid:'Mark refunded',undo:'Undo last',edit:'Edit',del:'Delete'};
-  return'<tr data-id="'+r.id+'"><td>'+c[0]+'</td><td>'+two(r.date,depOf(r))+'</td><td class="pnr">'+two(r.pnr,r.apnr)+'</td><td class="name">'+pax+'</td><td class="rt">'+two(r.trip,c[7])+(r.air||r.plat?'<small>'+esc([r.air,r.plat].filter(Boolean).join(' · '))+'</small>':'')+(st==='Booking'&&r.tl?'<small style="color:#6941C6">Time limit '+esc(r.tl)+'</small>':'')+(r.ssr||[]).map(function(x){return'<small>SSR '+esc(x.type)+': '+x.status+'</small>'}).join('')+(r.rem?'<small>'+esc(r.rem)+'</small>':'')+'</td>'+
+  return'<tr data-id="'+r.id+'"><td>'+c[0]+'</td><td>'+two(r.date,depOf(r))+'</td><td class="pnr" data-a="card" data-i="'+r.id+'" style="cursor:pointer" title="Full details">'+two(r.pnr,r.apnr)+'</td><td class="name">'+pax+'</td><td class="rt">'+two(r.trip,c[7])+(r.air||r.plat?'<small>'+esc([r.air,r.plat].filter(Boolean).join(' · '))+'</small>':'')+(st==='Booking'&&r.tl?'<small style="color:#6941C6">Time limit '+esc(r.tl)+'</small>':'')+(r.ssr||[]).map(function(x){return'<small>SSR '+esc(x.type)+': '+x.status+'</small>'}).join('')+(r.rem?'<small>'+esc(r.rem)+'</small>':'')+'</td>'+
   '<td class="n">'+money(r.base)+'</td><td class="n">'+money(r.tax)+'</td><td class="n">'+money(k.gross)+'</td><td class="n">'+two(money(k.disc),(+r.disc||0)+'%')+'</td><td class="n net">'+money(k.net)+(dueOf(r)?'<small style="color:#B42318">Due '+money(dueOf(r))+'</small>':'')+'</td>'+
   '<td><button type="button" class="tag '+st+'" data-a="info">'+st+(last&&last.d&&last.d.status?' - '+last.d.status:'')+'</button></td><td class="n bal">'+money(balance(r))+'</td>'+
   '<td><select class="act" aria-label="Actions" title="Actions"><option value="" hidden>⋮</option>'+acts.map(function(x){return'<option value="'+x+'">'+(names[x]||x)+'</option>'}).join('')+'</select></td></tr>'}).join('')+'</table><div class="pager"><span>'+(page*20+1)+'-'+(page*20+l.length)+' of '+all.length+'</span><button type="button" data-a="prev"'+(page?'':' disabled')+'>Previous</button><button type="button" data-a="next"'+(page<pages-1?'':' disabled')+'>Next</button></div>':(D.rows.length?'No ticket matches this search or filter.':'No tickets yet. Fill in the form above to add the first one.');
@@ -18707,6 +18740,9 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='delact'){if(confirm('Delete this activity?')){W.acts=W.acts.filter(function(m){return m.id!=b.dataset.i});save();over()}}
  else if(a==='open')openCo(+b.dataset.i);
  else if(a==='due')go('due');
+ else if(a==='attr'||a==='attb'){var w=a==='attr'?'refund':'booking';att=att===w?'':w;over()}
+ else if(a==='card')showCard(b.dataset.i.indexOf(':')>-1?b.dataset.i:W.cur+':'+b.dataset.i);
+ else if(/^c(close|ledger|pay|issue|cancel|reopen|air|adj)$/.test(a))cardAct(a);
  else if(a==='recv')payUpdate(findRow(b.dataset.i));
  else if(a==='pay')payUpdate(r);
  else if(a==='cancel'){if(confirm('Cancel booking '+r.pnr+'?')){r.kind='Cancelled';save();render()}}
@@ -18795,6 +18831,7 @@ function oldPage(){return[].some.call(document.querySelectorAll('h1,h2,h3'),func
 var mini=false;try{mini=localStorage.getItem('aeroops.menuMini')==='1'}catch(e){}
 function menu(){var nav=$('ptc-nav'),app=$('ptc-root');if(!nav)return;
  var f=$('abc-fold');if(!f){f=document.createElement('button');f.type='button';f.id='abc-fold';f.onclick=function(){mini=!mini;try{localStorage.setItem('aeroops.menuMini',mini?'1':'0')}catch(e){}menu();setTimeout(place,60)};nav.insertBefore(f,nav.firstChild)}
+ [].forEach.call(nav.querySelectorAll('.ptc-nav-btn'),function(b){if(/^(Work Record\s*&\s*Performance|Work Analytics|GDS Library|Work Activity)$/i.test(b.textContent.trim())&&b.style.display!=='none')b.style.setProperty('display','none','important')});
  var t=mini?'»':'«';if(f.textContent!==t){f.textContent=t;f.title=mini?'Expand menu':'Collapse menu';f.setAttribute('aria-label',f.title)}
  if(app&&app.classList.contains('aero-compact')!==mini){app.classList.toggle('aero-compact',mini);if(!root.hidden)place()}
  [f,$('abc-nav0'),$('abc-nav'),nav.querySelector('[data-aero="ac"]'),nav.querySelector('[data-aero="passengers"]'),nav.querySelector('[data-ao="se"]')].forEach(function(b,i){if(b&&b.style.order!==String(i-10))b.style.order=i-10})}
