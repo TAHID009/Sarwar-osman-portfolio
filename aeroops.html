@@ -16133,7 +16133,7 @@ html.aero-in #cloud-auth-modal-backdrop,html.aero-in .aol-widgets,html.aero-in .
 <script id="mo-js">
 (function(){'use strict';
 var set=document.getElementById('aero-settings'),nav=document.getElementById('ptc-nav');if(!set||!nav)return;
-var db=null,uid=null,un=[],lastSig='',movedKey='',movedDir='1',DEFORD=['wr','ir','ac','at','passengers','se'],dg=-1;
+var db=null,uid=null,un=[],lastSig='',movedKey='',movedDir='1',DEFORD=['abc-nav0','abc-nav','ac','passengers','se','wr','ir','at'],dg=-1;
 var card=document.createElement('div');card.className='aset-card';card.id='kh-set';set.insertBefore(card,set.lastElementChild);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function err(e){try{console.warn(e)}catch(x){}}
@@ -18502,6 +18502,10 @@ html.px-open #ptc-root *:has(#px-formcard){transform:none!important;animation:no
 #lg-set .lg-btns,#lg-set .lg-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#lg-set .lg-row{margin-top:8px}#lg-set .lg-row input{flex:1 1 200px}#lg-set input{padding:7px 10px;border:1px solid #CBD2DD;border-radius:8px;font:inherit;background:#fff;color:#172033}
 #lg-set button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid #CBD2DD;background:#fff;color:#172B4D;cursor:pointer}#lg-set button.p{background:#172B4D;color:#fff;border-color:#172B4D}#lg-set button:disabled{opacity:.45;cursor:default}
 #ptc-root #aero-settings .aset-card,#ptc-root #aero-settings .ao-card{border-radius:14px}
+#aero-settings:not(.lg-adv)>*:not(.aset-head):not(#lg-set){display:none!important}
+#lg-set .lg-card{max-width:720px;margin:0 auto 12px;padding:0 16px}#lg-set .lg-item{border-bottom:1px solid #EEF1F6}#lg-set button.lg-head{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:14px 2px;text-align:left}#lg-set .lg-head b{display:block;font-size:14.5px}#lg-set .lg-head small{display:block;color:#667085;font-weight:400}#lg-set .lg-head i{font-style:normal;font-size:20px;color:#98A2B3}#lg-set .lg-body{padding:0 0 14px}
+#lg-set .lg-head i.sw{width:40px;height:22px;border-radius:20px;background:#CBD2DD;position:relative;flex:none}#lg-set .sw:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}#lg-set .sw.on{background:#14804A}#lg-set .sw.on:after{left:21px}
+#lg-set #lg-msg{margin:8px 0}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Edit company name</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button><button data-a="oldrec">Old work record</button><button data-a="profile">← Back to Profile</button></div>
@@ -18733,18 +18737,20 @@ function setPanel(){var sec=$('aero-settings');if(!sec)return;var p=$('lg-set');
    if(a==='backup'){backupAll();msg='Backup downloaded.'}
    else if(a==='restore'){$('abc-file').click();return}
    else if(a==='csv'){csvAll();msg='CSV downloaded.'}
-   else if(a==='open'){showDash();return}
+   else if(a==='open')p.dataset.open=p.dataset.open===b.dataset.k?'':b.dataset.k;
+   else if(a==='adv')sec.classList.toggle('lg-adv');
    else if(a==='menu'){var f=$('abc-fold');if(f)f.click()}
    else if(a==='save'){msg=renameCo(W.list[i],p.querySelector('input[data-i="'+i+'"]').value)||'Name saved.'}
    else if(a==='del'){var c=W.list[i];if(c.rows.length||W.list.length<2)return;if(!confirm('Delete '+c.name+'?'))return;W.list.splice(i,1);W.cur=0;D=W.list[0];save();msg='Company deleted.'}
    else if(a==='add'){var n=p.querySelector('#lg-new').value.replace(/\s+/g,' ').trim();if(!n)msg='Type a name.';else if(findCo(n))msg='A company with this name already exists.';else{W.list.push({name:n,rows:[]});save();msg='Company added.'}}
    setPanel();$('lg-msg').textContent=msg})}
- var all=allRows(),due=dueRows(),age=backupAge(),size=0;try{size=(localStorage.getItem(K)||'').length}catch(e){}
- function t(n,v){return'<div><span>'+n+'</span><b>'+v+'</b></div>'}
- p.innerHTML='<div class="lg-card"><h3>Data safety</h3><div class="lg-tiles">'+t('Companies',W.list.length)+t('Ledger lines',all.length)+t('Payments due',due.length)+t('Last backup',age<0?'Never':age===0?'Today':age+' days ago')+t('Storage used',Math.round(size/1024)+' KB')+'</div>'+
- (age<0||age>7?'<p class="lg-warn">Ledger data is saved only in this browser. Take a backup now.</p>':'')+
- '<div class="lg-btns"><button type="button" class="p" data-l="backup">Backup all</button><button type="button" data-l="restore">Restore backup</button><button type="button" data-l="csv">Export all (CSV)</button><button type="button" data-l="open">Open Dashboard</button><button type="button" data-l="menu">Small / full menu</button></div><p id="lg-msg" role="status"></p></div>'+
- '<details class="lg-card"><summary>Companies ('+W.list.length+')</summary>'+W.list.map(function(c,i){return'<div class="lg-row"><input data-i="'+i+'" aria-label="Company name" value="'+esc(c.name)+'"><span>'+c.rows.length+' lines</span><button type="button" data-l="save" data-i="'+i+'">Save name</button><button type="button" data-l="del" data-i="'+i+'"'+(c.rows.length?' disabled title="Only an empty company can be deleted"':'')+'>Delete</button></div>'}).join('')+'<div class="lg-row"><input id="lg-new" placeholder="New company name"><button type="button" class="p" data-l="add">Add company</button></div></details>'}
+ var age=backupAge(),open=p.dataset.open||'',adv=sec.classList.contains('lg-adv');
+ function row(k,title,sub,body){return'<div class="lg-item"><button type="button" class="lg-head" data-l="open" data-k="'+k+'" aria-expanded="'+(open===k)+'"><span><b>'+title+'</b><small>'+sub+'</small></span><i>'+(open===k?'▾':'›')+'</i></button>'+(open===k?'<div class="lg-body">'+body+'</div>':'')+'</div>'}
+ p.innerHTML='<div class="lg-card">'+
+ row('co','Companies',W.list.length+' companies · add or rename',W.list.map(function(c,i){return'<div class="lg-row"><input data-i="'+i+'" aria-label="Company name" value="'+esc(c.name)+'"><button type="button" data-l="save" data-i="'+i+'">Save</button>'+(c.rows.length?'':'<button type="button" data-l="del" data-i="'+i+'">Delete</button>')+'</div>'}).join('')+'<div class="lg-row"><input id="lg-new" placeholder="New company name"><button type="button" class="p" data-l="add">Add</button></div>')+
+ row('bk','Backup and export','Last backup: '+(age<0?'never':age===0?'today':age+' days ago'),'<div class="lg-btns"><button type="button" class="p" data-l="backup">Back up now</button><button type="button" data-l="restore">Restore</button><button type="button" data-l="csv">Export to Excel (CSV)</button></div>')+
+ '<div class="lg-item"><button type="button" class="lg-head" data-l="menu"><span><b>Small menu</b><small>Show icons only</small></span><i class="sw'+(mini?' on':'')+'"></i></button></div>'+
+ '<div class="lg-item"><button type="button" class="lg-head" data-l="adv" aria-expanded="'+adv+'"><span><b>Account and advanced</b><small>Sign-in, team access, menu order, reset</small></span><i>'+(adv?'▾':'›')+'</i></button></div><p id="lg-msg" role="status"></p></div>'}
 var setSeen=false;setInterval(function(){var sec=$('aero-settings'),v=!!(sec&&sec.getClientRects().length);if(v&&(!setSeen||!$('lg-set')))setPanel();setSeen=v},800);
 function companies(){if($('abc-cos'))$('abc-cos').innerHTML=W.list.map(function(c){return'<option value="'+esc(c.name)+'">'}).join('');$('abc-co').innerHTML=W.list.map(function(c,i){return'<option value="'+i+'"'+(i===W.cur?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function openCo(i){W.cur=i;D=W.list[i];filter='All';page=0;$('abc-q').value='';$('abc-opnr').value='';$('abc-msg').textContent='';closeOp();clear();save();go('ledger')}
@@ -18931,7 +18937,11 @@ function menu(){var nav=$('ptc-nav'),app=$('ptc-root');if(!nav)return;
  [].forEach.call(nav.querySelectorAll('.ptc-nav-btn'),function(b){if(/^(Work Record\s*&\s*Performance|Work Analytics|GDS Library|Work Activity)$/i.test(b.textContent.trim())&&b.style.display!=='none')b.style.setProperty('display','none','important')});
  var t=mini?'»':'«';if(f.textContent!==t){f.textContent=t;f.title=mini?'Expand menu':'Collapse menu';f.setAttribute('aria-label',f.title)}
  if(app&&app.classList.contains('aero-compact')!==mini){app.classList.toggle('aero-compact',mini);if(!root.hidden)place()}
- [f,$('abc-nav0'),$('abc-nav'),nav.querySelector('[data-aero="ac"]'),nav.querySelector('[data-aero="passengers"]'),nav.querySelector('[data-ao="se"]')].forEach(function(b,i){if(b&&b.style.order!==String(i-10))b.style.order=i-10})}
+ if(f.style.order!=='-99')f.style.order='-99';
+ var mine=['abc-nav0','abc-nav'].filter(function(id){return $(id)}).length;
+ if(mine===2&&!menu.done){menu.done=true;var keys=null;try{keys=JSON.parse(localStorage.getItem('aeroops.menuOrder')||'null')}catch(e){}
+  if(!keys||!keys.length||keys.indexOf('abc-nav0')<0)keys=['abc-nav0','abc-nav','ac','passengers','se'];
+  keys.forEach(function(k){var x=[].filter.call(nav.children,function(c){return(c.getAttribute('data-aero')||c.getAttribute('data-ao')||c.id)===k})[0];if(x)nav.appendChild(x)})}}
 menu();setInterval(menu,700);
 var was=false;setInterval(function(){var now=oldPage()&&!gate();if(now&&!was)showDash();was=now},700);
 document.addEventListener('click',function(e){var n=$('ptc-nav');if(n&&n.contains(e.target)&&!e.target.closest('[id^="abc-nav"],#abc-fold'))setTimeout(function(){if(oldPage()&&!gate())showDash()},300)});
