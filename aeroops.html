@@ -18486,6 +18486,22 @@ html.px-open #ptc-root *:has(#px-formcard){transform:none!important;animation:no
 #abc #abc-card .tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;vertical-align:middle;margin-left:8px}
 #abc .stack{display:flex;flex-direction:column;gap:8px}#abc .stack .tile{width:100%}
 #abc .clients details{border-bottom:1px solid #EEF1F6;padding:6px 0;margin:0}#abc .clients summary{color:#172B4D}
+#abc #abc-card>.pnr-card{max-width:1150px;padding:0 20px 16px}
+#abc .pc-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:#172B4D;color:#fff;margin:0 -20px 14px;padding:14px 20px;border-radius:10px 10px 0 0}#abc .pc-head h3{margin:0;font-size:22px}#abc .pc-head small{opacity:.8}#abc .pc-head>button{background:transparent;color:#fff;border-color:#fff5}
+#abc .pc-sum{display:flex;gap:10px;margin-left:auto}#abc .pc-sum span{background:#ffffff1a;border-radius:10px;padding:6px 14px;font-size:11px}#abc .pc-sum b{display:block;font-size:18px}#abc .pc-sum .bad{background:#B42318}#abc .pc-sum .good{background:#14804A}
+#abc .pc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}@media(max-width:850px){#abc .pc-cols{grid-template-columns:1fr}}#abc .pc-cols section{border:1px solid #E4E7EC;border-radius:12px;padding:12px}
+#abc .pnr-card dl{margin:0}#abc .pnr-card dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #EEF1F6}#abc .pnr-card dt{color:#667085}#abc .pnr-card dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+#abc .pc-pax{max-height:300px;overflow:auto}#abc .pc-pax div{padding:6px 0;border-bottom:1px dashed #EEF1F6}#abc .pc-pax small{display:block;color:#667085}
+#abc .pc-hist{width:100%;border-collapse:collapse}#abc .pc-hist th,#abc .pc-hist td{padding:6px 8px;border-bottom:1px solid #EEF1F6;text-align:left;vertical-align:top}#abc .pc-hist .n{text-align:right}#abc .chip{display:inline-block;background:#F2F4F7;border-radius:6px;padding:1px 7px;margin:0 4px 4px 0;font-size:11.5px}
+#abc .clients .cbox{border:1px solid #E4E7EC;border-left:4px solid #1D4ED8;border-radius:12px;padding:8px 12px;margin:0 0 8px;background:#fff;transition:transform .2s,box-shadow .2s,background .2s}
+#abc .clients .cbox:hover{transform:translateY(-3px) scale(1.01);box-shadow:0 10px 22px #1D4ED82e;background:#F5F8FF}@media(prefers-reduced-motion:reduce){#abc .clients .cbox{transition:none}#abc .clients .cbox:hover{transform:none}}
+#abc .clients summary span small{display:block;color:#667085;font-weight:500}#abc .clients summary{align-items:center}
+.lg-warn{background:#FFF4E5;border:1px solid #F5C98A;color:#8A4B08;border-radius:10px;padding:8px 14px;margin:0 0 10px;font-weight:600}#abc .lg-warn button{margin-left:8px}
+#lg-set{font-size:13px;color:#172033}#lg-set .lg-card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:16px 18px;margin-bottom:12px;box-shadow:0 1px 3px #1018280f}#lg-set h3{margin:0 0 10px;font-size:16px}#lg-set summary{cursor:pointer;font-weight:700}
+#lg-set .lg-tiles{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}#lg-set .lg-tiles div{flex:1 1 130px;background:#F5F7FB;border-radius:12px;padding:10px 14px}#lg-set .lg-tiles span{display:block;color:#667085;font-size:11.5px;font-weight:600}#lg-set .lg-tiles b{font-size:20px}
+#lg-set .lg-btns,#lg-set .lg-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#lg-set .lg-row{margin-top:8px}#lg-set .lg-row input{flex:1 1 200px}#lg-set input{padding:7px 10px;border:1px solid #CBD2DD;border-radius:8px;font:inherit;background:#fff;color:#172033}
+#lg-set button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid #CBD2DD;background:#fff;color:#172B4D;cursor:pointer}#lg-set button.p{background:#172B4D;color:#fff;border-color:#172B4D}#lg-set button:disabled{opacity:.45;cursor:default}
+#ptc-root #aero-settings .aset-card,#ptc-root #aero-settings .ao-card{border-radius:14px}
 </style>
 <div id="abc" hidden>
 <div class="bar"><h2 id="abc-title"></h2><button data-a="over">Dashboard</button><button data-a="ledger">Ledger</button><select id="abc-co" aria-label="Company"></select><button data-a="newco">New company</button><button data-a="rename">Edit company name</button><button data-a="delco">Delete company</button><button data-a="xls">Import Excel</button><input type="file" id="abc-xls" accept=".xlsx" hidden><button data-a="csv">Export CSV</button><button data-a="backup">Backup</button><button data-a="restore">Restore</button><button data-a="close">Close</button><button data-a="oldrec">Old work record</button><button data-a="profile">← Back to Profile</button></div>
@@ -18589,13 +18605,13 @@ function over(){if(view==='act')return actView();if(view==='due')return dueView(
  var adj=adjRows(),list=att==='refund'?adj:att==='booking'?allRows().filter(function(x){return status(x.r)==='Booking'}):null;
  function need(act,c,n,v,sub){return tile(act,stat(c,n,v,sub))}
  var top=cl.filter(function(x){return W.list[x.i]!==findCo('MAIN LEDGER')}).sort(function(a,b){return b.v[7]-a.v[7]}).slice(0,5);
- $('abc-over').innerHTML='<div class="dtop"><form id="abc-find"><input name="q" class="up" placeholder="Search PNR or ticket number" aria-label="Search PNR or ticket number" required><button class="p">Search</button></form>'+periodBar()+'<label>From <input type="date" id="abc-cf" value="'+s[0]+'"></label><label>To <input type="date" id="abc-ct" value="'+s[1]+'"></label><button type="button" data-a="newt">+ New ticket</button><button type="button" data-a="neww">+ Add activity</button></div><div id="abc-found"></div>'+
+ var age=backupAge();$('abc-over').innerHTML=(age<0||age>7?'<div class="lg-warn">'+(age<0?'No backup yet.':'Last backup was '+age+' days ago.')+' <button type="button" data-a="backup">Backup now</button></div>':'')+'<div class="dtop"><form id="abc-find"><input name="q" class="up" placeholder="Search PNR or ticket number" aria-label="Search PNR or ticket number" required><button class="p">Search</button></form>'+periodBar()+'<label>From <input type="date" id="abc-cf" value="'+s[0]+'"></label><label>To <input type="date" id="abc-ct" value="'+s[1]+'"></label><button type="button" data-a="newt">+ New ticket</button><button type="button" data-a="neww">+ Add activity</button></div><div id="abc-found"></div>'+
  '<div class="dcards">'+[['g','Tickets issued',k.Tickets,k.PNRs+' PNR · Today: '+day.Tickets],['o','Reissue',k.Reissue,'Today: '+day.Reissue],['x','Refund',k.Refund,'Today: '+day.Refund],['n','Void',k.Void,'Today: '+day.Void],['p','Booking',k.Booking,'Today: '+day.Booking],['v','SSR & other',k.SSR+k.Other,'Today: '+(day.SSR+day.Other)]].map(function(x){return stat(x[0],x[1],x[2],x[3])}).join('')+'</div>'+
  '<div class="dgrid"><div class="box"><h4>Sales summary · '+label+'</h4><div class="sales"><div class="hero"><span>Final total</span><b>'+money(T[7])+'</b><small>'+T[0]+' sales · '+k.Reissue+' reissue · '+k.Refund+' refund</small></div><table>'+
  line('Gross sales',T[1])+line('Less: discount',T[2])+line('Net sales (with markup)',T[3],'tl')+line('Add: reissue collection',T[4])+line('Less: refunds',T[5])+line('Add: void charges',T[6])+line('Add: SSR charges',Math.round((T[7]-T[3]-T[4]+T[5]-T[6])*100)/100)+'</table></div></div>'+
  '<div class="box"><h4>Needs attention</h4><div class="stack">'+need('due','x','Payments due',due.length,money(due.reduce(function(a,r){return a+dueOf(r)},0))+' ›')+need('attr','o','Refund adjustment',adj.length,'View PNRs ›')+need('attb','p','Open bookings',book.length,'View PNRs ›')+'</div>'+
  (list?'<p><b>'+(att==='refund'?'Refund adjustment PNRs':'Booking PNRs')+'</b></p>'+(list.length?list.map(function(x){return'<button type="button" data-a="card" data-i="'+x.key+'">'+esc(x.r.pnr)+'</button> '}).join(''):'<p>Nothing is waiting.</p>'):'')+'</div>'+
- '<div class="box clients"><h4>Top 5 clients</h4>'+top.map(function(x){return'<details><summary><span>'+esc(x.n)+'</span><b>'+money(x.v[7])+'</b></summary><p>Jobs '+x.w+' · Sales '+money(x.v[3])+'<br>Reissue '+money(x.v[4])+' · Refunded '+money(x.v[5])+'<br>Due '+money(x.v[8])+'</p><button type="button" data-a="open" data-i="'+x.i+'">Open ledger</button> <button type="button" data-a="editco" data-i="'+x.i+'">✎ Edit name</button></details>'}).join('')+'</div></div>';
+ '<div class="box clients"><h4>Top 5 clients</h4>'+top.map(function(x){return'<details class="cbox"><summary><span>'+esc(x.n)+'<small>'+x.w+(x.w===1?' job':' jobs')+'</small></span><b>'+money(x.v[7])+'</b></summary><p>Jobs '+x.w+' · Sales '+money(x.v[3])+'<br>Reissue '+money(x.v[4])+' · Refunded '+money(x.v[5])+'<br>Due '+money(x.v[8])+'</p><button type="button" data-a="open" data-i="'+x.i+'">Open ledger</button> <button type="button" data-a="editco" data-i="'+x.i+'">✎ Edit name</button></details>'}).join('')+'</div></div>';
  $('abc-find').addEventListener('submit',find);calendars();['abc-cf','abc-ct'].forEach(function(id){$(id).addEventListener('change',function(){cf=$('abc-cf').value;ct=$('abc-ct').value;per='custom';over()})})}
 function hay(r){return[r.pnr,r.apnr,r.tkt].concat(r.ops.map(function(o){return o.d&&o.d.tkt})).join(' ').toUpperCase().replace(/-/g,'')}
 function openFound(i,q){openCo(i);$('abc-q').value=q;page=0;render();$('abc-list').scrollIntoView({block:'center'})}
@@ -18605,15 +18621,17 @@ function byKey(k){return allRows().filter(function(x){return x.key===k})[0]}
 function adjOp(r){return r.ops.filter(function(o){return o.type==='Refund'&&o.d&&(o.d.status==='Pending'||o.d.adj==='No')})[0]}
 function adjRows(){return allRows().filter(function(x){return adjOp(x.r)})}
 function showCard(key){var x=byKey(key),box=$('abc-card');if(!x){box.hidden=true;return}shownKey=key;var r=x.r,c=calc(r),st=status(r),o=adjOp(r);
- function row(a,b){return b?'<div><span>'+a+'</span><b>'+esc(b)+'</b></div>':''}
+ function kv(l){return'<dl>'+l.map(function(y){return'<div><dt>'+y[0]+'</dt><dd>'+esc(y[1]===undefined||y[1]===''?'-':y[1])+'</dd></div>'}).join('')+'</dl>'}
  var acts=(st==='Booking'?[['cissue','Mark issued'],['ccancel','Cancel booking']]:st==='Cancelled'?[['creopen','Reopen booking']]:[]).concat(st==='Cancelled'?[]:[['cpay',dueOf(r)?'Receive due payment':'Payment / due update']],o&&o.d.status==='Pending'?[['cair','Airline refunded']]:[],o&&o.d.adj!=='Yes'?[['cadj','Adjustment given']]:[]);
- box.innerHTML='<div class="box"><div class="shead"><b>'+esc(r.pnr)+' <span class="tag '+st+'">'+st+'</span></b><button type="button" data-a="cclose" aria-label="Close">✕</button></div><div class="info">'+row('Client',x.c.name)+row('Airline PNR',r.apnr)+row('Journey',r.trip)+row('Route',r.route)+row('Airline',r.air)+row('Platform',r.plat)+row('Booked',r.date)+row('Departure',depOf(r))+row('Time limit',r.tl)+row('Remarks',r.rem)+'</div>'+
- '<h4>Passengers</h4>'+plist(r).map(function(p,n){return'<p>'+(n+1)+'. '+esc(p.n)+'<br><small>'+esc(p.t||'-')+'</small></p>'}).join('')+
- '<h4>Fare and payment</h4><div class="stats sm">'+[['g','Gross',c.gross],['o','Discount',c.disc],['v','Net payable',c.net],['g','Balance',balance(r)],['x','Due',dueOf(r)]].map(function(y){return stat(y[0],y[1],money(y[2]),y[1]==='Due'&&dueOf(r)&&r.due?'By '+r.due:'')}).join('')+'</div>'+
- (r.pays||[]).map(function(p){return'<p>Received '+money(p.amt)+' on '+p.date+'</p>'}).join('')+
- (r.ops.length?'<h4>History</h4>'+r.ops.map(function(q){return'<p style="white-space:pre-line">'+esc(info(q))+'</p>'}).join(''):'')+
- (r.ssr||[]).map(function(q){return'<p>SSR '+esc(q.type)+' · '+q.status+'</p>'}).join('')+
- '<div class="bar" style="margin:12px 0 0">'+acts.map(function(y){return'<button type="button" class="p" data-a="'+y[0]+'">'+y[1]+'</button>'}).join('')+'<button type="button" data-a="cledger">Open in ledger</button></div></div>';
+ var pay=total(r),due=dueOf(r),paid=Math.max(0,Math.round((pay-due)*100)/100),pax=plist(r);
+ var hist=r.ops.map(function(q){var d=q.d||{};return'<tr><td>'+esc(q.date)+'</td><td><span class="tag '+q.type+'">'+q.type+'</span></td><td>'+Object.keys(d).filter(function(k){return d[k]!==''&&d[k]!=null}).map(function(k){return'<span class="chip">'+esc((LB[k]||k)+': '+d[k])+'</span>'}).join('')+(q.note?'<span class="chip">Note: '+esc(q.note)+'</span>':'')+'</td><td class="n">'+money(q.amt)+'</td></tr>'})
+  .concat((r.pays||[]).map(function(p){return'<tr><td>'+p.date+'</td><td><span class="tag Issued">Payment</span></td><td>Due payment received</td><td class="n">'+money(p.amt)+'</td></tr>'}),(r.ssr||[]).map(function(q){return'<tr><td>'+q.date+'</td><td><span class="tag Booking">SSR</span></td><td>'+esc([q.type,q.pax,q.status,q.note].filter(Boolean).join(' · '))+'</td><td class="n">'+money(q.charge)+'</td></tr>'}));
+ box.innerHTML='<div class="box pnr-card"><div class="pc-head"><div><h3>'+esc(r.pnr)+' <span class="tag '+st+'">'+st+'</span></h3><small>'+esc(x.c.name)+' · '+esc(r.route||'-')+' · '+esc(r.trip)+'</small></div><div class="pc-sum"><span>Net payable<b>'+money(c.net)+'</b></span><span>Balance<b>'+money(balance(r))+'</b></span><span class="'+(due?'bad':'good')+'">Due<b>'+money(due)+'</b></span></div><button type="button" data-a="cclose" aria-label="Close">✕</button></div>'+
+ '<div class="pc-cols"><section><h4>Trip details</h4>'+kv([['API PNR',r.pnr],['Airline PNR',r.apnr],['Airline',r.air],['Platform',r.plat],['Booked',r.date],['Departure',depOf(r)],['Time limit',r.tl],['Remarks',r.rem]])+'</section>'+
+ '<section><h4>Passengers ('+pax.length+')</h4><div class="pc-pax">'+pax.map(function(p,n){return'<div><b>'+(n+1)+'. '+esc(p.n)+'</b><small>'+esc(p.t||'No ticket number')+'</small></div>'}).join('')+'</div></section>'+
+ '<section><h4>Fare and payment</h4>'+kv([['Base fare',money(r.base)],['Tax',money(r.tax)],['Gross',money(c.gross)],['Discount ('+Math.round((+r.disc||0)*100)/100+'%)',money(c.disc)],['Markup',money(r.mk)],['Method charge',money(Math.round((pay-c.net)*100)/100)],['Total payable',money(pay)],['Paid',money(paid)],['Payment status',due?(r.pay==='FULL_DUE'?'Full due':'Partial'):'Paid'],['Method',r.pm],['Due date',due?r.due:''],['Reference',r.pref]])+'</section></div>'+
+ (hist.length?'<h4>History</h4><div style="overflow-x:auto"><table class="pc-hist"><tr><th>Date</th><th>Action</th><th>Details</th><th class="n">Amount</th></tr>'+hist.join('')+'</table></div>':'')+
+ '<div class="bar" style="margin:12px 0 0;justify-content:flex-end">'+acts.map(function(y){return'<button type="button" class="p" data-a="'+y[0]+'">'+y[1]+'</button>'}).join('')+'<button type="button" data-a="cledger">Open in ledger</button></div></div>';
  box.hidden=false}
 function cardAct(a){var x=byKey(shownKey);if(a==='cclose'||!x){$('abc-card').hidden=true;return}var r=x.r,o=adjOp(r);
  if(a==='cledger'){$('abc-card').hidden=true;return openFound(x.i,r.pnr)}
@@ -18700,6 +18718,34 @@ function editCo(i){var c=W.list[i],o=document.createElement('div');o.className='
  f.onsubmit=function(e){e.preventDefault();var n=inp.value.replace(/\s+/g,' ').trim(),other=n&&findCo(n);if(!n)return;if(other&&other!==c){alert('A company with this name already exists.');return}
   W.alias=W.alias||{};if(n.toLowerCase()!==c.name.toLowerCase())W.alias[c.name.toLowerCase()]=n;delete W.alias[n.toLowerCase()];c.name=n;W.list[W.cur]=D;save();o.remove();if(view==='ledger'){clear();render()}else{companies();over()}};
  root.appendChild(o);inp.select()}
+var LB_KEY='aeroops.lastBackup';
+function lastBackup(){try{return localStorage.getItem(LB_KEY)||''}catch(e){return''}}
+function backupAll(){download('ledger-backup-'+today()+'.json',JSON.stringify(W),'application/json');try{localStorage.setItem(LB_KEY,today())}catch(e){}}
+function backupAge(){var l=lastBackup();return l?Math.round((Date.parse(today())-Date.parse(l))/864e5):-1}
+function csvAll(){var keep=D,out=[['Company'].concat(H)];W.list.forEach(function(c){D=c;c.rows.forEach(function(r){out.push([c.name].concat(cells(r)))})});D=keep;
+ download('all-ledgers-'+today()+'.csv','\ufeff'+out.map(function(x){return x.map(function(v){v=String(v);if(/^[=+@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n'),'text/csv')}
+function renameCo(c,n){n=n.replace(/\s+/g,' ').trim();var other=n&&findCo(n);if(!n)return'Type a name.';if(other&&other!==c)return'A company with this name already exists.';
+ W.alias=W.alias||{};if(n.toLowerCase()!==c.name.toLowerCase())W.alias[c.name.toLowerCase()]=n;delete W.alias[n.toLowerCase()];c.name=n;W.list[W.cur]=D;save();return''}
+/* Ledger panel at the top of Settings & Access */
+function setPanel(){var sec=$('aero-settings');if(!sec)return;var p=$('lg-set');
+ if(!p){p=document.createElement('div');p.id='lg-set';var h=sec.querySelector('.aset-head');sec.insertBefore(p,h?h.nextSibling:sec.firstChild);
+  p.addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(!b)return;var a=b.dataset.l,i=+b.dataset.i,msg='';
+   if(a==='backup'){backupAll();msg='Backup downloaded.'}
+   else if(a==='restore'){$('abc-file').click();return}
+   else if(a==='csv'){csvAll();msg='CSV downloaded.'}
+   else if(a==='open'){showDash();return}
+   else if(a==='menu'){var f=$('abc-fold');if(f)f.click()}
+   else if(a==='save'){msg=renameCo(W.list[i],p.querySelector('input[data-i="'+i+'"]').value)||'Name saved.'}
+   else if(a==='del'){var c=W.list[i];if(c.rows.length||W.list.length<2)return;if(!confirm('Delete '+c.name+'?'))return;W.list.splice(i,1);W.cur=0;D=W.list[0];save();msg='Company deleted.'}
+   else if(a==='add'){var n=p.querySelector('#lg-new').value.replace(/\s+/g,' ').trim();if(!n)msg='Type a name.';else if(findCo(n))msg='A company with this name already exists.';else{W.list.push({name:n,rows:[]});save();msg='Company added.'}}
+   setPanel();$('lg-msg').textContent=msg})}
+ var all=allRows(),due=dueRows(),age=backupAge(),size=0;try{size=(localStorage.getItem(K)||'').length}catch(e){}
+ function t(n,v){return'<div><span>'+n+'</span><b>'+v+'</b></div>'}
+ p.innerHTML='<div class="lg-card"><h3>Data safety</h3><div class="lg-tiles">'+t('Companies',W.list.length)+t('Ledger lines',all.length)+t('Payments due',due.length)+t('Last backup',age<0?'Never':age===0?'Today':age+' days ago')+t('Storage used',Math.round(size/1024)+' KB')+'</div>'+
+ (age<0||age>7?'<p class="lg-warn">Ledger data is saved only in this browser. Take a backup now.</p>':'')+
+ '<div class="lg-btns"><button type="button" class="p" data-l="backup">Backup all</button><button type="button" data-l="restore">Restore backup</button><button type="button" data-l="csv">Export all (CSV)</button><button type="button" data-l="open">Open Dashboard</button><button type="button" data-l="menu">Small / full menu</button></div><p id="lg-msg" role="status"></p></div>'+
+ '<details class="lg-card"><summary>Companies ('+W.list.length+')</summary>'+W.list.map(function(c,i){return'<div class="lg-row"><input data-i="'+i+'" aria-label="Company name" value="'+esc(c.name)+'"><span>'+c.rows.length+' lines</span><button type="button" data-l="save" data-i="'+i+'">Save name</button><button type="button" data-l="del" data-i="'+i+'"'+(c.rows.length?' disabled title="Only an empty company can be deleted"':'')+'>Delete</button></div>'}).join('')+'<div class="lg-row"><input id="lg-new" placeholder="New company name"><button type="button" class="p" data-l="add">Add company</button></div></details>'}
+var setSeen=false;setInterval(function(){var sec=$('aero-settings'),v=!!(sec&&sec.getClientRects().length);if(v&&(!setSeen||!$('lg-set')))setPanel();setSeen=v},800);
 function companies(){if($('abc-cos'))$('abc-cos').innerHTML=W.list.map(function(c){return'<option value="'+esc(c.name)+'">'}).join('');$('abc-co').innerHTML=W.list.map(function(c,i){return'<option value="'+i+'"'+(i===W.cur?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function openCo(i){W.cur=i;D=W.list[i];filter='All';page=0;$('abc-q').value='';$('abc-opnr').value='';$('abc-msg').textContent='';closeOp();clear();save();go('ledger')}
 $('abc-co').addEventListener('change',function(){openCo(+this.value)});
@@ -18797,7 +18843,7 @@ root.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(
  else if(a==='rename')editCo(W.cur);
  else if(a==='editco')editCo(+b.dataset.i);
  else if(a==='csv')download(D.name+'-tickets.csv','\ufeff'+[H].concat(shown().map(cells)).map(function(x){return x.map(function(v){v=String(v);if(/^[=+@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n'),'text/csv');
- else if(a==='backup')download('ledger-backup-'+today()+'.json',JSON.stringify(W),'application/json');
+ else if(a==='backup'){backupAll();if(view==='dash')over()}
  else if(a==='restore')$('abc-file').click();
  else if(a==='copy'){var t=ticket(r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='✓';setTimeout(function(){b.textContent='⧉'},1500)},function(){prompt('Copy the ticket text',t)})}
  else if(a==='print'){var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.onload=function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){f.remove()},60000)};f.srcdoc='<pre style="font:15px/1.8 monospace;white-space:pre-wrap">'+esc(ticket(r))+'</pre>';document.body.appendChild(f)}
